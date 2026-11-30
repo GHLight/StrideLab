@@ -96,6 +96,17 @@ try:
         page.click("#undo")
         expect(page.locator("#npts")).to_have_text("26")
         page.locator('nav [data-go="sim"]').click()
+        expect(page.locator("#simulationBasics")).to_be_visible()
+        expect(page.locator("#simulationTime")).to_be_visible()
+        expect(page.locator("#simulationActions")).to_be_visible()
+        assert page.evaluate("""() => document.querySelector('#seed').closest('details').id==='motionAdvancedFold'""")
+        original_viewport=page.viewport_size
+        for width in (320,390):
+            page.set_viewport_size({"width":width,"height":844})
+            assert page.evaluate("""() => {const card=document.querySelector('#simulationBasics'),r=card.getBoundingClientRect();return Array.from(card.querySelectorAll('input:not([type=checkbox]),button')).filter(e=>e.getClientRects().length).every(e=>{const b=e.getBoundingClientRect();return b.left>=r.left-1&&b.right<=r.right+1;});}""")
+            page.locator("#simulationBasics").scroll_into_view_if_needed()
+            page.screenshot(path=str(OUT/f"simulation-layout-{width}.png"))
+        page.set_viewport_size(original_viewport)
         page.locator('#durationMode-segments button[data-choice="duration"]').click()
         page.fill("#durationMinutes","14")
         page.fill("#durationSeconds","30")
@@ -492,9 +503,7 @@ try:
         outer=local_page.locator("#motionAdvancedFold")
         if not outer.evaluate("(el)=>el.open"):
             outer.locator("xpath=./summary").click()
-        inner=local_page.locator("#seed").locator("xpath=ancestor::details[1]")
-        if not inner.evaluate("(el)=>el.open"):
-            inner.locator("xpath=./summary").click()
+        assert local_page.evaluate("""() => document.querySelector('#seed').closest('details').id==='motionAdvancedFold'""")
         expect(local_page.locator("#seed")).to_be_visible()
         local_page.fill("#seed","17")
         expect(local_page.locator("#preflightError")).to_have_text("")
