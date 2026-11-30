@@ -322,8 +322,25 @@ $('helpBtn').onclick=()=> $('helpDialog').showModal();$('helpClose').onclick=()=
 /* Consistent inline choices and progressive disclosure, retaining select state. */
 window.addEventListener('DOMContentLoaded',()=>{
  const settings=$('speedPreview').closest('.card');
- const advanced=document.createElement('details');advanced.className='card export-fold';advanced.id='motionAdvancedFold';advanced.innerHTML='<summary>高级 · 速度与观测模型</summary>';
+ const advanced=document.createElement('details');advanced.className='card export-fold';advanced.id='motionAdvancedFold';advanced.innerHTML='<summary>高级 · 运动模型与随机种子</summary>';
  settings.before(advanced);advanced.append(settings);settings.style.margin='8px 0 0';settings.style.boxShadow='none';
+ // Keep the existing controls and their listeners; organize them by task.
+ const basic=$('count').closest('.card'),basicGrid=$('count').closest('.grid');
+ basic.id='simulationBasics';basicGrid.classList.add('simulation-grid');
+ const heading=document.createElement('h3');heading.textContent='基础参数';basic.prepend(heading);
+ timing.classList.add('span-all','timing-field');
+ basicGrid.append(timing,$('count').closest('.field'),$('duration').closest('.field'),$('distance').closest('.field'),spreadField,$('pace').closest('.field'),paceSpreadField);
+ const direction=$('direction').closest('.field');direction.classList.add('direction-field');
+ const routeTitle=document.createElement('h3');routeTitle.className='route-settings-title';routeTitle.textContent='路线设置';basic.querySelector('hr').after(routeTitle);
+ timeCard.id='simulationTime';
+ const timeGrid=$('scenarioDate').closest('.grid');timeGrid.classList.add('simulation-grid');
+ const gapMode=$('scenarioGapMode').closest('.field');gapMode.classList.add('span-all');
+ timeGrid.append($('scenarioDate').closest('.field'),$('scenarioTime').closest('.field'),$('scenarioTimeSpreadMin').closest('.field'),$('scenarioZone').closest('.field'),gapMode,$('scenarioDayGap').closest('.field'),$('scenarioGapMinWrap'),$('scenarioGapMaxWrap'));
+ const active=$('activeRouteCard');active.before(modeField);modeField.classList.add('mode-field');
+ const seedFold=$('seed').closest('details');const seedTitle=document.createElement('h3');seedTitle.textContent='随机种子与复现';seedTitle.className='seed-heading';
+ seedFold.before(seedTitle,...Array.from(seedFold.children).filter(el=>el.tagName!=='SUMMARY'));seedFold.remove();
+ const primaryActions=$('generate').closest('.toolbar');primaryActions.id='simulationActions';
+ $('status').setAttribute('role','status');$('status').setAttribute('aria-live','polite');
  const selectors={positionMode:{none:'无GPS局部',geo:'地图模拟'},durationMode:{pace:'距离 + 配速',duration:'距离 + 时长'},direction:{forward:'正向',reverse:'反向',random:'随机'},fatigue:{none:'无',normal:'普通',high:'较高'},mapInterpolation:{linear:'直线插值',smooth:'平滑插值'},mapProvider:{street:'街道',satellite:'卫星'}};
  const syncers=[];
  for(const [id,names]of Object.entries(selectors)){
