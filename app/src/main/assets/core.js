@@ -94,7 +94,7 @@ function geometry(points,closed){if(!Array.isArray(points)||points.length<(close
 function crossing(points,closed){let n=points.length-(closed?0:1),out=0;const cross=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);for(let i=0;i<n;i++)for(let j=i+2;j<n;j++){if(closed&&i===0&&j===n-1)continue;let a=points[i],b=points[(i+1)%points.length],c=points[j],d=points[(j+1)%points.length];if(Math.max(a[0],b[0])<Math.min(c[0],d[0])||Math.max(c[0],d[0])<Math.min(a[0],b[0])||Math.max(a[1],b[1])<Math.min(c[1],d[1])||Math.max(c[1],d[1])<Math.min(a[1],b[1]))continue;if(cross(a,b,c)*cross(a,b,d)<0&&cross(c,d,a)*cross(c,d,b)<0)out++;}return out;}
 function pos(g,s){s=g.closed?((s%g.len)+g.len)%g.len:Math.max(0,Math.min(g.len,s));let v=g.seg.find(q=>s<=q.start+q.d)||g.seg.at(-1),f=(s-v.start)/v.d;return [v.a[0]+f*(v.b[0]-v.a[0]),v.a[1]+f*(v.b[1]-v.a[1])];}
 function bounded(v,a,b){return Math.max(a,Math.min(b,v));}
-// Local-only parameter sweep for statistical sensitivity experiments.
+// Bounded parameter sweeps for explicitly synthetic research sessions.
 // Legacy configurations (zero/absent spread) retain their exact results.
 function sampleConfig(c,index){
  const spread=c.distanceSpreadM??0,paceSpread=c.paceSpreadSec??0;
@@ -110,7 +110,6 @@ function sampleConfig(c,index){
 function distanceBounds(c){
  const spread=c.distanceSpreadM??0;
  if(!Number.isFinite(spread)||spread<0||spread>5000)throw Error('距离浮动须为0–5000米');
- if(spread&&(c.positionMode??'none')!=='none')throw Error('距离区间实验仅用于无GPS局部研究');
  const lo=c.distance-spread/1000,hi=c.distance+spread/1000;
  if(lo<.1||hi>20)throw Error('距离浮动后须在0.1–20公里内');
  if(spread&&c.durationMode==='duration'&&(c.distance*c.pace/hi<3||c.distance*c.pace/lo>15))throw Error('固定时长下距离范围对应配速超限');
@@ -119,7 +118,6 @@ function distanceBounds(c){
 function paceBounds(c){
  const spread=c.paceSpreadSec??0;
  if(!Number.isFinite(spread)||spread<0||spread>300)throw Error('配速浮动须为0–300秒/公里');
- if(spread&&(c.positionMode??'none')!=='none')throw Error('配速区间实验仅用于无GPS局部研究');
  if(spread&&c.durationMode==='duration')throw Error('固定时长模式不能独立设置配速浮动');
  const lo=c.pace-spread/60,hi=c.pace+spread/60;
  if(lo<3||hi>15)throw Error('配速浮动后须在3–15分钟/公里内');
