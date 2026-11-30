@@ -121,3 +121,27 @@ assert.deepEqual(studyA,C.localStudySample(study.groups[0],0));
 assert.throws(()=>C.prepareLocalStudy({seed:17,interval:5,groups:Array.from({length:5},()=>({...studyGroup,count:30,distance:20,pace:15}))}));
 assert.throws(()=>C.localStudySample({...study.groups[0],config:{...study.groups[0].config,positionMode:'geo'}},0));
 console.log('PASS: independent local multi-group plans, sensitivity profiles, reproducible samples, bounds and geographic separation');
+
+
+const variationPlan={seed:17,interval:5,groups:[{...studyGroup,count:12,distance:.5,distanceSpreadM:50,paceSpreadSec:20,relativeOffsetMin:10}]};
+const varied=C.prepareLocalStudy(variationPlan).groups[0];
+const samples=Array.from({length:varied.config.count},(_,i)=>C.localStudySample(varied,i));
+assert.ok(new Set(samples.map(s=>s.summary.model_distance_m)).size>1);
+assert.ok(new Set(samples.map(s=>s.summary.pace_sec_km)).size>1);
+assert.ok(new Set(samples.map(s=>s.summary.seconds)).size>1);
+assert.ok(new Set(samples.map(s=>s.summary.relative_experiment_offset_s)).size>1);
+for(const [i,s] of samples.entries()){
+ assert.ok(s.summary.model_distance_m>=450-1e-8&&s.summary.model_distance_m<=550+1e-8);
+ assert.ok(s.summary.target_pace_sec_km>=340&&s.summary.target_pace_sec_km<=380);
+ assert.ok(Math.abs(s.summary.relative_experiment_offset_s)<=600);
+ assert.equal(s.summary.seconds,Math.round(s.summary.target_distance_m*s.summary.target_pace_sec_km/1000));
+ assert.equal(C.validateResearchRows(s).passed,true);
+ assert.ok(s.rows.every(r=>r.synthetic&&!('latitude_deg' in r)&&!('longitude_deg' in r)&&!('timestamp' in r)));
+ assert.deepEqual(s,C.localStudySample(varied,i));
+}
+assert.throws(()=>C.prepareLocalStudy({...variationPlan,groups:[{...variationPlan.groups[0],relativeOffsetMin:181}]}));
+assert.throws(()=>C.prepareLocalStudy({...variationPlan,groups:[{...variationPlan.groups[0],distanceSpreadM:500}]}));
+assert.throws(()=>C.prepareLocalStudy({...variationPlan,groups:[{...variationPlan.groups[0],paceSpreadSec:300}]}));
+assert.equal(C.prepareLocalStudy(variationPlan).total_points_upper_bound,12*(Math.round(.55*(6+20/60)*60)+1));
+assert.deepEqual(studyA,C.localStudySample(C.prepareLocalStudy({seed:17,interval:5,groups:[{...studyGroup,distanceSpreadM:0,paceSpreadSec:0,relativeOffsetMin:0}]}).groups[0],0));
+console.log('PASS: bounded local study parameter sweeps, relative-only experiment labels, legacy replay and sample budget');
