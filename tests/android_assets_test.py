@@ -331,34 +331,12 @@ try:
         page.click("#redo")
         expect(page.locator("#npts")).to_have_text("80")
         expect(page.locator("#positionMode")).to_have_value("geo")
+        expect(page.locator("#mapStudyPanel")).to_have_count(0)
         # Map-derived route: the actual exported archive contains geographic FIT records
         # and retains the explicitly synthetic label. The mode can still be switched off.
         expect(page.locator("#mapFittedOverlay")).to_have_count(1)
         page.click("#mapUseShape")
         expect(page.locator("#positionMode")).to_have_value("geo")
-        expect(page.locator("#mapStudyPanel")).to_be_visible()
-        page.fill("#count","6")
-        page.fill("#distance","2")
-        page.fill("#mapStudyDistance","100")
-        page.fill("#mapStudyPace","20")
-        page.fill("#mapStudyOffset","10")
-        page.click("#mapStudyRun")
-        expect(page.locator("#mapStudyResults tr")).to_have_count(6,timeout=30000)
-        expect(page.locator("#mapStudyStatus")).to_contain_text("数据检查通过")
-        page.click("#mapStudyJson")
-        report=json.loads(base64.b64decode(page.evaluate("window.__exports.at(-1).data")))
-        assert report["synthetic"] is True and report["research_only"] is True
-        assert report["route_node_count"]==80 and 65<report["route_length_m"]<90
-        assert report["geometry_source"]=="map_reference_local_geometry"
-        assert set(report["samples"][0])=={"sample_id","synthetic","distance_m","pace_sec_km","duration_s","relative_offset_s","rms_error_m"}
-        assert 1900-1e-6<=report["statistics"]["distance_m"]["min"]<report["statistics"]["distance_m"]["max"]<=2100+1e-6
-        assert report["statistics"]["pace_sec_km"]["min"]<report["statistics"]["pace_sec_km"]["max"]
-        assert -600<=report["statistics"]["relative_offset_s"]["min"]<report["statistics"]["relative_offset_s"]["max"]<=600
-        assert report["statistics"]["duration_s"]["min"]<report["statistics"]["duration_s"]["max"]
-        page.click("#mapStudyRun")
-        expect(page.locator("#mapStudyRun")).to_be_enabled(timeout=30000)
-        page.click("#mapStudyJson")
-        assert json.loads(base64.b64decode(page.evaluate("window.__exports.at(-1).data")))==report
         page.fill("#count","2")
         page.fill("#distance","2")
         page.fill("#scenarioDate","2030-01-01")
