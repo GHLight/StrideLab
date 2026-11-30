@@ -209,9 +209,11 @@ function prepareLocalStudy(plan){
  let total=0;
  const groups=plan.groups.map((g,i)=>{
   if(!g||!Object.hasOwn(STUDY_PROFILES,g.profile))throw Error('实验组模型档案无效');
-  const cfg={count:g.count,distance:g.distance,pace:g.pace,cv:g.cv,noise:g.noise,seed:(plan.seed+Math.imul(i,0x9e3779b1))>>>0,fixedStart:0,randomStart:false,direction:'forward',fatigue:'normal',accel:true,decel:true,positionMode:'none'};
+  const cfg={count:g.count,distance:g.distance,pace:g.pace,cv:g.cv,noise:g.noise,seed:(plan.seed+Math.imul(i,0x9e3779b1))>>>0,fixedStart:0,randomStart:false,direction:'forward',fatigue:'normal',accel:true,decel:true,positionMode:'none',distanceSpreadM:g.distanceSpreadM??0,paceSpreadSec:g.paceSpreadSec??0};
   validate(cfg);total+=cfg.count*(maxSampleSeconds(cfg)+1);
-  return {id:'GROUP-'+(i+1),profile:g.profile,config:cfg};
+  const offset=g.relativeOffsetMin??0;
+  if(!Number.isInteger(offset)||offset<0||offset>180)throw Error('相对实验起始偏移须为0–180整数分钟');
+  return {id:'GROUP-'+(i+1),profile:g.profile,config:cfg,relativeOffsetMin:offset};
  });
  if(total>60000)throw Error('多组合计最多60000个原始采样点');
  return {synthetic:true,research_only:true,seed:plan.seed,interval:plan.interval,total_points_upper_bound:total,groups};
@@ -228,6 +230,9 @@ function localStudySample(group,index){
   s.summary.steps=Math.round(steps);s.summary.mean_hr=s.rows.reduce((sum,r)=>sum+r.hr_bpm,0)/s.rows.length;
  }
  s.study_group=group.id;s.profile=group.profile;s.research_only=true;
+ const offset=group.relativeOffsetMin??0;
+ if(!Number.isInteger(offset)||offset<0||offset>180)throw Error('相对实验起始偏移无效');
+ if(offset){const r=rng((group.config.seed^0x52454c54^Math.imul(index+1,0x9e3779b1))>>>0);s.summary.relative_experiment_offset_s=Math.floor(r()*(offset*120+1))-offset*60;}
  return s;
 }
 function csv(rows){if(!rows.length)return '';let keys=Object.keys(rows[0]);return keys.join(',')+'\n'+rows.map(r=>keys.map(k=>typeof r[k]==='number'?String(Math.round(r[k]*1e6)/1e6):r[k]??'').join(',')).join('\n')+'\n';}
