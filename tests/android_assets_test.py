@@ -1,5 +1,6 @@
 """Exercise the exact assets packaged into the Android APK, not the standalone prototype."""
 import base64
+import datetime
 import csv
 import io
 import json
@@ -368,7 +369,68 @@ try:
         page.click("#downloadFitBatch")
         geo_restored=page.evaluate("window.__exports.at(-1)")
         assert geo_restored["data"]==geo_batch["data"]
+        # Normal map mode, one generation workflow, with bounded sample variation.
         page.locator('nav [data-go="sim"]').click()
+        expect(page.locator("#positionMode")).to_have_value("geo")
+        expect(page.locator("#distanceSpreadM")).to_be_visible()
+        expect(page.locator("#paceSpreadSec")).to_be_visible()
+        expect(page.locator("#scenarioTimeSpreadMin")).to_be_visible()
+        page.fill("#distanceSpreadM","100")
+        page.fill("#paceSpreadSec","20")
+        page.fill("#scenarioTimeSpreadMin","30")
+        page.fill("#scenarioDate","2030-01-01")
+        page.fill("#scenarioTime","12:00")
+        page.select_option("#scenarioZone","+08:00")
+        page.fill("#scenarioDayGap","1")
+        if not page.locator("#motionAdvancedFold").evaluate("(el)=>el.open"):
+            page.locator("#motionAdvancedFold > summary").click()
+        page.fill("#seed","17")
+        assert page.evaluate("""() => {const c=config(),a=scenarioTimeline(c),b=scenarioTimeline({...c,scenarioTimeSpreadMin:0});return a.every((t,i)=>Math.abs(t.start_offset_min)<=30&&Date.parse(t.scenario_start)-Date.parse(b[i].scenario_start)===t.start_offset_min*60000)&&JSON.stringify(a)===JSON.stringify(scenarioTimeline(c));}""")
+        assert page.evaluate("""() => {const c=config();try{scenarioTimeline({...c,scenarioTimeSpreadMin:721});return false;}catch(e){return true;}}""")
+        page.click("#generate")
+        expect(page.locator("#analysis")).to_be_visible(timeout=30000)
+        expect(page.locator("#summaryBody tr")).to_have_count(2)
+        expected=page.evaluate("""() => ({config:runSnapshot.config, timeline:runSnapshot.scenario_timeline, summaries:sessions.map(s=>s.summary), route:runSnapshot.local_route})""")
+        assert expected["config"]["positionMode"]=="geo"
+        assert expected["config"]["distanceSpreadM"]==100 and expected["config"]["paceSpreadSec"]==20 and expected["config"]["scenarioTimeSpreadMin"]==30
+        assert len(expected["route"]["points"])==80
+        assert len({s["model_distance_m"] for s in expected["summaries"]})==2
+        assert len({s["target_pace_sec_km"] for s in expected["summaries"]})==2
+        assert len({t["start_offset_min"] for t in expected["timeline"]})==2
+        assert all(1900-1e-6<=s["model_distance_m"]<=2100+1e-6 and 340<=s["target_pace_sec_km"]<=380 for s in expected["summaries"])
+        page.locator('nav [data-go="files"]').click()
+        page.click("#downloadFitBatch")
+        varied_batch=page.evaluate("window.__exports.at(-1)")
+        with zipfile.ZipFile(io.BytesIO(base64.b64decode(varied_batch["data"]))) as z:
+            assert z.testzip() is None
+            manifest=json.loads(z.read("manifest.json"))
+            assert manifest["contains_gps"] is True and manifest["count"]==2 and manifest["synthetic"] is True
+            for i,entry in enumerate(manifest["files"]):
+                assert entry["position_source"]=="synthetic_map_reference"
+                with fitdecode.FitReader(io.BytesIO(z.read(entry["name"])),check_crc=fitdecode.CrcCheck.RAISE) as reader:
+                    ms=[m for m in reader if isinstance(m,fitdecode.FitDataMessage)]
+                session=next(m for m in ms if m.name=="session")
+                records=[m for m in ms if m.name=="record"]
+                summary=expected["summaries"][i]
+                start=datetime.datetime.fromisoformat(expected["timeline"][i]["scenario_start"])
+                end=datetime.datetime.fromisoformat(expected["timeline"][i]["scenario_end"])
+                assert session.get_value("sport_profile_name")=="SYNTHETIC_RESEARCH"
+                assert abs(session.get_value("total_distance")-summary["model_distance_m"])<=.00501
+                assert session.get_value("total_timer_time")==summary["seconds"]
+                assert len(records)==summary["seconds"]+1
+                assert records[0].get_value("timestamp")==start and records[-1].get_value("timestamp")==end
+                for j,record in enumerate(records):
+                    assert record.get_value("timestamp")==start+datetime.timedelta(seconds=j)
+                    assert 29.99999<=record.get_value("position_lat")*180/2**31<=30.00021
+                    assert 119.99999<=record.get_value("position_long")*180/2**31<=120.00021
+        page.reload()
+        page.locator('nav [data-go="files"]').click()
+        page.click("#downloadFitBatch")
+        assert page.evaluate("window.__exports.at(-1).data")==varied_batch["data"]
+        page.locator('nav [data-go="sim"]').click()
+        expect(page.locator("#distanceSpreadM")).to_have_value("100")
+        expect(page.locator("#paceSpreadSec")).to_have_value("20")
+        expect(page.locator("#scenarioTimeSpreadMin")).to_have_value("30")
         page.locator('#positionMode-segments button[data-choice="none"]').click()
         page.click("#generate")
         expect(page.locator("#analysis")).to_be_visible(timeout=30000)
