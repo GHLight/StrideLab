@@ -501,10 +501,17 @@ try:
         # Independent local multi-group workspace: no FIT/TCX or geographic data.
         local_page.locator('nav [data-go="sim"]').click()
         local_page.locator("#localStudyFold > summary").click()
-        local_page.fill("#study-0-count","1")
+        local_page.fill("#study-0-count","4")
         local_page.fill("#study-1-count","1")
         local_page.fill("#study-0-distance","0.2")
         local_page.fill("#study-1-distance","0.2")
+        local_page.fill("#study-0-distanceSpreadM","30")
+        local_page.fill("#study-0-paceSpreadSec","15")
+        local_page.fill("#study-0-relativeOffsetMin","5")
+        local_page.fill("#study-0-distanceSpreadM","")
+        expect(local_page.locator("#studyRun")).to_be_disabled()
+        local_page.fill("#study-0-distanceSpreadM","30")
+        expect(local_page.locator("#studyRun")).to_be_enabled()
         local_page.select_option("#study-1-profile","higher")
         local_page.click("#studyRun")
         expect(local_page.locator("#studySummary tr")).to_have_count(2,timeout=30000)
@@ -515,6 +522,14 @@ try:
             manifest=json.loads(z.read("manifest.json"))
             assert manifest["research_only"] is True and manifest["synthetic"] is True
             assert len(manifest["summary"])==2 and all(g["valid"] for g in manifest["summary"])
+            stats=manifest["summary"][0]
+            assert stats["n"]==4
+            assert 170-1e-6<=stats["distance_m"]["min"]<stats["distance_m"]["max"]<=230+1e-6
+            assert stats["pace_sec_km"]["min"]<stats["pace_sec_km"]["max"]
+            assert -300<=stats["relative_offset_s"]["min"]<stats["relative_offset_s"]["max"]<=300
+            assert stats["duration_s"]["min"]<stats["duration_s"]["max"]
+            assert manifest["plan"]["groups"][0]["distanceSpreadM"]==30
+            assert manifest["plan"]["groups"][0]["paceSpreadSec"]==15
             assert not any(n.endswith((".fit",".tcx")) for n in z.namelist())
             for name in (n for n in z.namelist() if n.endswith("_SYNTHETIC.csv")):
                 rows=list(csv.DictReader(io.StringIO(z.read(name).decode())))
