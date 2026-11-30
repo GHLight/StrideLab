@@ -47,7 +47,7 @@ for(const [i,s] of cases.entries()){
  assert.ok(s.rows.every(r=>!('latitude_deg' in r)&&!('longitude_deg' in r)));
 }
 assert.throws(()=>C.validate({...sweep,distanceSpreadM:2000}));
-assert.throws(()=>C.validate({...sweep,positionMode:'geo'}));
+assert.doesNotThrow(()=>C.validate({...sweep,positionMode:'geo'}));
 assert.deepEqual(C.simulateResearch({...c,positionMode:'none',distanceSpreadM:0},p,true,0),C.simulate(c,p,true,0));
 console.log('PASS: local distance sweeps, exact integration, no-GPS separation, reproducible targets and legacy behavior');
 
@@ -78,7 +78,24 @@ for(let i=0;i<both.count;i++){
  assert.ok(Math.abs(s.summary.target_pace_sec_km-q.pace*60)<1e-9);
  assert.deepEqual(s,C.simulateResearch(both,p,true,i));
 }
-assert.throws(()=>C.validate({...both,positionMode:'geo'}));
+const geoSweep={...both,positionMode:'geo',noise:0};
+const geoSamples=Array.from({length:geoSweep.count},(_,i)=>C.simulateResearch(geoSweep,ref.points,true,i,ref.georeference));
+assert.equal(new Set(geoSamples.map(s=>s.summary.target_distance_m)).size,geoSweep.count);
+assert.equal(new Set(geoSamples.map(s=>s.summary.target_pace_sec_km)).size,geoSweep.count);
+for(const [i,s] of geoSamples.entries()){
+ const q=C.sampleConfig(geoSweep,i);
+ assert.ok(Math.abs(s.summary.model_distance_m-q.distance*1000)<1e-6);
+ assert.equal(s.summary.seconds,Math.round(q.distance*q.pace*60));
+ assert.equal(s.position_source,'synthetic_map_reference');
+ assert.equal(s.summary.position_source,s.position_source);
+ assert.ok(s.rows.every(r=>r.synthetic&&r.position_source===s.position_source&&Number.isFinite(r.latitude_deg)&&Number.isFinite(r.longitude_deg)));
+ assert.equal(s.summary.route_length_m,ref.length_m);
+ assert.deepEqual(s,C.simulateResearch(geoSweep,ref.points,true,i,ref.georeference));
+ assert.equal(C.validateResearchRows(s).passed,true);
+}
+assert.throws(()=>C.simulateResearch(geoSweep,ref.points,true,0,null));
+assert.throws(()=>C.validate({...geoSweep,distanceSpreadM:2000}));
+console.log('PASS: synthetic geographic parameter sweeps, coordinate provenance, unchanged route scale and replay');
 assert.throws(()=>C.validate({...both,durationMode:'duration'}));
 assert.throws(()=>C.validate({...both,pace:3}));
 assert.equal(C.maxSampleSeconds(both),Math.round(2.1*(6+20/60)*60));
