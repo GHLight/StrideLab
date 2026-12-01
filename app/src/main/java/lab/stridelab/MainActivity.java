@@ -4,6 +4,30 @@ public class MainActivity extends Activity {
  private final ExecutorService placeSearch=Executors.newSingleThreadExecutor();private final ExecutorService backupReader=Executors.newSingleThreadExecutor();private final MeasuredTrack measured=new MeasuredTrack();private LocationListener measuredListener;private long measuredStartNanos;private byte[] pending;private String pendingName;private WebView view;private LocationManager lm;private LocationListener listener;private final Handler handler=new Handler(Looper.getMainLooper());
  @Override public void onCreate(Bundle state){super.onCreate(state);view=new WebView(this);android.widget.FrameLayout content=new android.widget.FrameLayout(this);content.addView(view,new android.widget.FrameLayout.LayoutParams(-1,-1));setContentView(content);if(Build.VERSION.SDK_INT>=35){content.setOnApplyWindowInsetsListener((v,insets)->{android.graphics.Insets b=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout()|WindowInsets.Type.ime());v.setPadding(b.left,b.top,b.right,b.bottom);return insets;});content.requestApplyInsets();} WebSettings settings=view.getSettings();settings.setJavaScriptEnabled(true);settings.setDomStorageEnabled(true);settings.setAllowFileAccess(false);settings.setAllowContentAccess(false);settings.setAllowFileAccessFromFileURLs(false);settings.setAllowUniversalAccessFromFileURLs(false);settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);settings.setUserAgentString(settings.getUserAgentString()+" StrideLab/0.1.0 (reference-map)");view.setWebViewClient(new WebViewClient(){@Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){return !r.getUrl().toString().startsWith("file:///android_asset/");}});view.addJavascriptInterface(new Bridge(),"StrideAndroid");view.loadUrl("file:///android_asset/index.html");}
  public final class Bridge {
+ // Only the two documented imagery metadata endpoints are reachable through this bridge.
+ @JavascriptInterface public void imageryMetadata(String source,double lat,double lon,int zoom,String token,int requestId){
+  if(!Double.isFinite(lat)||!Double.isFinite(lon)||Math.abs(lat)>85.051129||Math.abs(lon)>180)return;
+  final String url;
+  if("satellite".equals(source)&&zoom>=10&&zoom<=23){
+   url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/"+(28-zoom)+"/query?f=json&where=1%3D1&geometry="+lon+"%2C"+lat+"&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=SRC_DATE%2CSRC_DATE2%2CSRC_RES%2CNICE_NAME&returnGeometry=false";
+  }else if("geovis2026".equals(source)&&zoom>=14&&zoom<=18&&token!=null&&!token.isEmpty()&&token.length()<=512){
+   url="https://api.open.geovisearth.com/v2/basedatainfo/map/meta?lon="+lon+"&lat="+lat+"&zoomLevel="+zoom+"&token="+Uri.encode(token);
+  }else return;
+  placeSearch.execute(()->{
+   String payload=null;java.net.HttpURLConnection connection=null;
+   try{
+    connection=(java.net.HttpURLConnection)new java.net.URL(url).openConnection();
+    connection.setInstanceFollowRedirects(false);connection.setConnectTimeout(7000);connection.setReadTimeout(7000);connection.setRequestProperty("Accept","application/json");
+    if(connection.getResponseCode()!=200)throw new java.io.IOException("metadata request failed");
+    try(InputStream input=connection.getInputStream();ByteArrayOutputStream bytes=new ByteArrayOutputStream()){
+     byte[] buffer=new byte[4096];int n;while((n=input.read(buffer))!=-1){if(bytes.size()+n>524288)throw new java.io.IOException("metadata too large");bytes.write(buffer,0,n);}
+     payload=new String(bytes.toByteArray(),StandardCharsets.UTF_8);
+    }
+   }catch(Exception ignored){}finally{if(connection!=null)connection.disconnect();}
+   final boolean ok=payload!=null;final String quoted=ok?JSONObject.quote(payload).replace("\u2028","\\u2028").replace("\u2029","\\u2029"):"null";
+   runOnUiThread(()->{if(!isDestroyed()&&view!=null)view.evaluateJavascript("window.StrideImageryMetadata&&window.StrideImageryMetadata("+requestId+","+ok+","+quoted+")",null);});
+  });
+ }
  @JavascriptInterface public String appVersion(){try{return getPackageManager().getPackageInfo(getPackageName(),0).versionName;}catch(Exception e){return "unknown";}}
  @JavascriptInterface public void startMeasured(){runOnUiThread(()->{if(measured.recording)return;if(checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)!=PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION},104);return;}beginMeasured();});}
  @JavascriptInterface public void stopMeasured(){runOnUiThread(()->endMeasured("已结束设备定位记录"));}
