@@ -1,0 +1,53 @@
+/* HelpRun workspace system: separate hierarchy, map canvas, dock and metric controls. */
+:root{--workspace-ink:#243746;--workspace-steel:#2E4558;--workspace-blue:#547086;--workspace-paper:#FAFBFC;--workspace-edge:#D4DDE5}
+body{background:#F5F7F9;color:var(--workspace-ink)}
+main{padding-top:0;padding-bottom:105px}
+header{position:relative;margin-bottom:0;padding-top:14px;padding-bottom:14px}
+header .brand h1{font-size:23px}header .eyebrow{font-size:10px}.workspace-global-source{display:none}
+.workspace-title{padding:18px 0 10px;display:flex;flex-direction:column;gap:2px}
+.workspace-kicker{font-size:10px;font-weight:800;letter-spacing:1.6px;color:#547086}
+.workspace-title h2{font-size:29px;font-weight:750;letter-spacing:-.8px;line-height:1.2;margin:0}
+.workspace-title p{font-size:13px;color:#526575;line-height:1.4}
+.workspace-heading{display:flex;align-items:flex-start;gap:10px;padding:0 0 13px;border-bottom:1px solid #E1E7ED;margin-bottom:13px}
+.workspace-heading h3{margin:0;font-size:17px;line-height:1.25;color:#243746}
+.workspace-heading p{margin:3px 0 0;font-size:11px;color:#526575}
+.workspace-number{font-size:13px;font-weight:800;letter-spacing:.4px;background:#2E4558;color:#fff;min-width:30px;height:30px;display:grid;place-items:center;border-radius:2px;font-variant-numeric:tabular-nums}
+.workspace-jump{display:flex;gap:4px;margin:12px 0 0;padding:0;overflow:auto}
+.workspace-jump button{flex:1;min-width:0;min-height:40px;font-size:12px;padding:7px 4px;border:1px solid #CBD6DF;background:#fff;color:#2E4558;white-space:nowrap}
+.workspace-jump button:active{background:#E8EDF2}
+.workspace-map-card{padding:0;margin:6px -16px 14px;border:0;border-radius:0!important;box-shadow:none;background:transparent}
+.workspace-map-card>.headrow{padding:0 16px;margin:5px 0}.workspace-map-card>.hint{padding:0 16px}.workspace-map-card>#mapEnable{width:calc(100% - 32px);margin:0 16px 10px}
+.workspace-map-stage{position:relative;background:#DCE5EC;border-block:1px solid #C6D2DC}
+.workspace-map-strip{position:relative;padding:8px 12px;background:#F8FAFC}
+.workspace-map-strip .map-search-row{margin:0!important}
+#route .workspace-map-stage .navigation-map{width:100%;height:clamp(320px,55vh,620px);border:0;border-radius:0;min-height:300px}
+#route .workspace-map-stage .navigation-map.map-expanded{height:clamp(370px,77vh,780px)}
+.workspace-map-layers{padding:7px 12px;background:#FAFBFC;border-top:1px solid #D4DDE5}.workspace-map-layers>.field{margin:0}.workspace-map-layers>.field>span{display:none}
+.workspace-route-dock{position:relative;background:#fff;padding:0 16px 16px;border-bottom:1px solid #D4DDE5}
+.workspace-dock-handle{display:block;width:100%;margin:0 0 5px;padding:6px 0;min-height:43px!important;background:transparent;border:0!important;border-bottom:1px solid #E8EDF2!important;border-radius:0!important;color:#547086;font-size:12px;touch-action:none;letter-spacing:.4px}
+.workspace-dock-handle:before{content:"";display:block;margin:0 auto 4px;width:32px;height:3px;background:#A6B5C2}
+.workspace-route-dock .map-metrics{margin:4px 0 0}
+.workspace-dock-body{padding:8px 0 0}.workspace-dock-body .route-preview-card{padding-top:16px}
+.workspace-route-tools{display:grid;gap:8px}.workspace-route-tools>details{margin:0}.workspace-inline-note{font-size:12px;color:#526575;padding:4px 0}
+.workspace-route-context{display:grid;gap:8px;margin:6px 0 14px}.workspace-route-context>.field{margin:0}.workspace-route-context>#activeRouteCard{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin:0;padding:12px;border-radius:4px;border-left:3px solid #547086}
+#activeRouteCard h3{grid-column:1/-1;margin:0}#activeRouteCard .canvas{grid-row:2/4}#activeRouteCard #activeRouteInfo{margin:0;font-size:12px}#activeRouteCard #changeActiveRoute{font-size:12px;min-height:44px}
+.workspace-form-section{padding:14px 12px;margin:10px 0;scroll-margin-top:12px}.workspace-form-section label>span{font-weight:600;color:#526575}
+.workspace-sim-actions{background:#E8EDF2;border-block:1px solid #D4DDE5;padding:9px 12px;margin:12px 0}
+.workspace-sim-actions #simulationActions{margin:0}
+.workspace-analysis-hero{background:#fff;border-top:3px solid #2E4558}
+.workspace-sample-nav{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:end;gap:6px;margin:0 0 10px}
+.workspace-sample-nav>.field{margin:0}.workspace-sample-nav>button{font-size:23px;min-height:44px;padding:0;color:#2E4558}
+.workspace-metric-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-bottom:14px;background:#E8EDF2;padding:3px;border-radius:3px}
+.workspace-metric-tabs button{border:0;background:transparent;min-height:43px;color:#526575}
+.workspace-metric-tabs button[aria-pressed=true]{background:#2E4558;color:white}
+#analysis #results>.card{scroll-margin-top:12px}#analysis svg{border-radius:0}#analysis #trace{background:#EDF2F6}
+#analysis #results>.card:first-child .grid{gap:0;border-top:1px solid #D4DDE5;border-left:1px solid #D4DDE5}
+#analysis #results>.card:first-child .stat{padding:12px;border-right:1px solid #D4DDE5;border-bottom:1px solid #D4DDE5}
+.workspace-file-hero{border-left:3px solid #547086!important;background:#E8EDF2!important}
+.workspace-file-section{scroll-margin-top:12px}.workspace-file-section>.fileitem{padding:14px 0}
+.workspace-file-section .toolbar{gap:8px}.workspace-file-section .toolbar button{min-height:48px}
+#files .workspace-file-section h3{margin:0}
+nav{padding:0 8px max(8px,env(safe-area-inset-bottom));background:#FAFBFC}
+nav button{border-bottom:0;border-top:3px solid transparent;min-height:64px;padding:8px 0 4px}nav button.active{border-top-color:#2E4558;background:#E8EDF2}
+@media(max-width:380px){.workspace-map-card{margin-left:-12px;margin-right:-12px}.workspace-title h2{font-size:26px}.workspace-route-dock{padding-left:12px;padding-right:12px}.workspace-jump button{font-size:11px}.workspace-route-context>#activeRouteCard{grid-template-columns:1fr 1fr}.workspace-form-section{padding:12px 10px}}
+@media(min-width:761px){.workspace-map-card{margin-left:0;margin-right:0}.workspace-title{padding-top:24px}}
