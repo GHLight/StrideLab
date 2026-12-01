@@ -11,17 +11,71 @@
   const controls=document.createElement('div');
   controls.innerHTML='<div class="toolbar" style="flex-wrap:nowrap"><input id="mapSearch" type="search" placeholder="搜索学校、道路或地名" aria-label="搜索地名" style="min-width:0;flex:1"><button id="mapSearchGo">搜索</button></div><div id="mapSearchResults" hidden></div>';
   $('mapPanel').prepend(controls);
+  // The dated product is optional; no borrowed or embedded service credentials.
+  let imageryToken='';
+  const esriBase='https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer';
+  const geovisBase='https://api.open.geovisearth.com';
   const providers={
-    street:{name:'街道地图',url:(z,x,y)=>'https://tile.openstreetmap.org/'+z+'/'+x+'/'+y+'.png',credit:'© OpenStreetMap contributors'},
-    satellite:{name:'卫星影像',url:(z,x,y)=>'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/'+z+'/'+y+'/'+x,credit:'Source: Esri, Vantor, Earthstar Geographics, GIS User Community'},
-
+    street:{name:'街道地图',max:19,url:(z,x,y)=>'https://tile.openstreetmap.org/'+z+'/'+x+'/'+y+'.png',credit:'© OpenStreetMap contributors'},
+    satellite:{name:'卫星影像 · Esri',max:19,url:(z,x,y)=>esriBase+'/tile/'+z+'/'+y+'/'+x,credit:'Source: Esri, Vantor, Earthstar Geographics, GIS User Community'},
+    geovis2026:{name:'星图2026',max:18,url:(z,x,y)=>geovisBase+'/pj/base/v1/img/'+z+'/'+x+'/'+y+'?format=webp&tmsIds=w&token='+encodeURIComponent(imageryToken),credit:'影像来源：星图云开放平台 · 影像图2026（产品名称，不代表所有瓦片拍摄于2026年）'}
   };
-  let provider='street';try{let saved=localStorage.getItem('stridelab.reference.provider');if(saved==='osm')saved='street';if(providers[saved])provider=saved;}catch(e){}
-  const layer=document.createElement('label');layer.className='field';layer.innerHTML='<span>底图</span><select id="mapProvider"><option value="street">街道地图</option><option value="satellite">卫星影像</option></select>';controls.append(layer);
+  let provider='street';try{let saved=localStorage.getItem('stridelab.reference.provider');if(saved==='osm')saved='street';if(saved==='geovis2026')saved='satellite';if(Object.hasOwn(providers,saved))provider=saved;}catch(e){}
+  const layer=document.createElement('label');layer.className='field';layer.innerHTML='<span>底图</span><select id="mapProvider"><option value="street">街道地图</option><option value="satellite">卫星影像</option><option value="geovis2026">星图2026</option></select>';controls.append(layer);
+  const auth=document.createElement('div');auth.id='imageryAuth';auth.hidden=true;auth.innerHTML='<label class="field"><span>星图云应用 Token（本次会话）</span><input id="imageryToken" type="password" autocomplete="off" maxlength="512" placeholder="填写自己的授权 Token"></label><button id="imageryConnect" class="wide" type="button">加载星图影像</button><p class="hint">不保存或打包 Token。16级全球覆盖，中国大陆部分区域支持17–18级；商业使用须取得相应授权。影像日期及地物对齐须现场核验。</p>';controls.append(auth);
   const attribution=map.querySelector('.attribution');attribution.style.maxWidth='calc(100% - 12px)';attribution.style.fontSize='9px';
-  const credits=document.createElement('details');credits.className='hint';credits.innerHTML='<summary>底图来源与说明</summary><p id="mapCredits"></p><p>联网请求会向所选地图服务发送当前视野瓦片请求；未上传模拟记录。影像拍摄日期、地名和精度取决于服务商，卫星底图不保证包含地名。</p>';controls.append(credits);
-  function showProvider(){const p=providers[provider];$('mapProvider').value=provider;$('mapCredits').textContent=p.credit;attribution.textContent=provider==='street'?'© OpenStreetMap contributors':'Esri · '+(provider==='satellite'?'Vantor · Earthstar Geographics':'HERE · Garmin · © OSM')+' · 完整来源见底图说明';}
-  showProvider();$('mapProvider').onchange=()=>{provider=$('mapProvider').value;try{localStorage.setItem('stridelab.reference.provider',provider);}catch(e){}tiles.replaceChildren();showProvider();draw();};
+  const credits=document.createElement('details');credits.className='hint';credits.innerHTML='<summary>底图来源与说明</summary><p id="mapCredits"></p><p>联网请求会向所选地图服务发送当前视野瓦片请求；未上传模拟记录。底图切换不会改变已保存的坐标；不同影像可能存在测绘配准误差。</p>';controls.append(credits);
+  const imageInfo=document.createElement('div');imageInfo.id='imageryInfo';imageInfo.hidden=true;imageInfo.innerHTML='<button id="imageryInspect" class="wide" type="button">查询当前影像拍摄信息</button><p id="imageryDate" class="hint" aria-live="polite">未查询拍摄日期</p>';controls.append(imageInfo);
+  let metadataRequest=0,metadataView='';
+  function currentTileZoom(){return Math.min(providers[provider].max,Math.floor(z));}
+  function imageViewKey(){return provider+':'+currentTileZoom()+':'+center.map(n=>n.toFixed(7)).join(',');}
+  function refreshImageryInfo(){
+    imageInfo.hidden=provider==='street';
+    $('imageryInspect').disabled=!enabled||!viewReady||provider==='street'||(provider==='geovis2026'&&!imageryToken);
+    const key=imageViewKey();if(metadataView!==key){metadataView=key;metadataRequest++;$('imageryDate').textContent='当前中心点拍摄日期：未查询';}
+  }
+  function showProvider(){
+    const p=providers[provider];$('mapProvider').value=provider;$('mapCredits').textContent=p.credit;
+    auth.hidden=provider!=='geovis2026';
+    attribution.textContent=provider==='street'?'© OpenStreetMap contributors':provider==='satellite'?'Esri · Vantor · Earthstar Geographics':'影像：星图云 · 2026版';
+    refreshImageryInfo();
+  }
+  function reloadLayer(){metadataRequest++;metadataView='';tiles.replaceChildren();showProvider();draw();}
+  showProvider();$('mapProvider').onchange=()=>{const selected=$('mapProvider').value;if(!Object.hasOwn(providers,selected))return;provider=selected;try{localStorage.setItem('stridelab.reference.provider',provider==='geovis2026'?'satellite':provider);}catch(e){}reloadLayer();};
+  $('imageryConnect').onclick=()=>{imageryToken=$('imageryToken').value.trim();$('imageryToken').value='';reloadLayer();};
+  window.StrideImageryMetadata=(id,ok,payload)=>{
+    if(id!==metadataRequest||metadataView!==imageViewKey()||!enabled)return;
+    const out=$('imageryDate');
+    if(!ok){out.textContent='影像日期暂不可查询（网络、授权或服务限制）';return;}
+    try{
+      const data=typeof payload==='string'?JSON.parse(payload):payload;
+      if(provider==='geovis2026'){
+        const item=Array.isArray(data)?data[0]:null;
+        if(!item||typeof item.datatime!=='string'||!item.datatime.trim())throw Error('no capture date');
+        out.textContent='服务商返回的中心点元数据：'+item.datatime+(item.satellite?' · '+String(item.satellite):'')+'；接口未注明是否对应2026版瓦片，须复核。';
+      }else{
+        if(!Array.isArray(data.features))throw Error('invalid metadata');
+        const entries=[];
+        for(const row of data.features){
+          const a=row.attributes||{};let date='';
+          if(typeof a.SRC_DATE2==='number'&&Number.isFinite(a.SRC_DATE2)&&a.SRC_DATE2>0){const d=new Date(a.SRC_DATE2);if(Number.isFinite(d.getTime()))date=d.toISOString().slice(0,10);}
+          if(!date&&/^\d{8}$/.test(String(a.SRC_DATE||''))){const s=String(a.SRC_DATE);const iso=s.slice(0,4)+'-'+s.slice(4,6)+'-'+s.slice(6,8);const d=new Date(iso+'T00:00:00Z');if(Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===iso)date=iso;}
+          if(date)entries.push(date+(a.NICE_NAME?' · '+String(a.NICE_NAME):'')+(typeof a.SRC_RES==='number'&&a.SRC_RES>0?' · '+a.SRC_RES+' m':''));
+        }
+        const unique=[...new Set(entries)];if(!unique.length)throw Error('no capture date');
+        out.textContent='中心点影像元数据（可能含多个来源）：'+unique.slice(0,8).join('；')+(unique.length>8?'；另有'+(unique.length-8)+'条':'')+'。不代表整个视野。';
+      }
+    }catch(e){out.textContent='服务商未返回可确认的拍摄日期。';}
+  };
+  $('imageryInspect').onclick=()=>{
+    if($('imageryInspect').disabled)return;const zoom=currentTileZoom();
+    if(provider==='satellite'&&(zoom<10||zoom>23)||provider==='geovis2026'&&(zoom<14||zoom>18)){$('imageryDate').textContent='当前缩放级别不支持影像元数据，请放大地图后查询。';return;}
+    const id=++metadataRequest,source=provider,lat=center[0],lon=center[1];
+    $('imageryDate').textContent='正在查询当前中心点影像信息…';
+    if(window.StrideAndroid&&typeof StrideAndroid.imageryMetadata==='function'){StrideAndroid.imageryMetadata(source,lat,lon,zoom,source==='geovis2026'?imageryToken:'',id);return;}
+    const url=source==='satellite'?esriBase+'/'+(28-zoom)+'/query?'+new URLSearchParams({f:'json',where:'1=1',geometry:lon+','+lat,geometryType:'esriGeometryPoint',inSR:'4326',spatialRel:'esriSpatialRelIntersects',outFields:'SRC_DATE,SRC_DATE2,SRC_RES,NICE_NAME',returnGeometry:'false'}):geovisBase+'/v2/basedatainfo/map/meta?'+new URLSearchParams({lon,lat,zoomLevel:zoom,token:imageryToken});
+    fetch(url,{credentials:'omit',signal:AbortSignal.timeout(12000)}).then(r=>{if(!r.ok)throw Error('request failed');return r.json();}).then(d=>window.StrideImageryMetadata(id,true,d)).catch(()=>window.StrideImageryMetadata(id,false,null));
+  };
 
   const HUD=document.createElement('div');HUD.style.cssText='position:absolute;top:8px;left:8px;background:#fafaf6ed;border:1px solid #dce2da;border-radius:8px;padding:4px 7px;font-size:11px;pointer-events:none;z-index:2';map.append(HUD);
   const zoomControls=document.createElement('div');zoomControls.style.cssText='position:absolute;right:8px;top:8px;display:grid;gap:4px;z-index:3';
@@ -29,12 +83,12 @@
   map.append(zoomControls);
   map.style.height='min(56vh, 460px)';map.hidden=false;map.style.minHeight='280px';
   const coordinateDetails=document.createElement('details');coordinateDetails.className='coordinate-details';const coordinateSummary=document.createElement('summary');coordinateSummary.textContent='手动坐标与地图工具';coordinateDetails.append(coordinateSummary);const coordinateGrid=$('mapLat').closest('.grid');coordinateGrid.before(coordinateDetails);coordinateDetails.append(coordinateGrid,$('mapCenter'));
-  const footer=document.createElement('p');footer.className='hint';footer.textContent='单指平移，双指缩放；把中心准星对准地物后再添加。19级以上为底图放大，不会新增地图细节。';map.after(footer);
+  const footer=document.createElement('p');footer.className='hint';footer.textContent='单指平移，双指缩放；把中心准星对准地物后再添加。超过所选图源的原生瓦片级别只放大图像，不新增细节。';map.after(footer);
   const retry=document.createElement('button');retry.textContent='重试底图';retry.className='wide';retry.hidden=true;footer.after(retry);
   const place=document.createElement('p');place.className='hint';retry.after(place);
   function waitingForPosition(){
     map.hidden=false;msg.hidden=false;msg.textContent=locationPending?'正在获取当前位置…定位完成后显示底图。':'尚未确定地图位置。请搜索地名，再点击“前往此位置”；也可点击当前位置重试。';
-    HUD.textContent='等待选择位置';zoomControls.hidden=true;attribution.hidden=true;
+    HUD.textContent='等待选择位置';zoomControls.hidden=true;attribution.hidden=true;refreshImageryInfo();
     $('mapLat').value='';$('mapLon').value='';$('mapLat').placeholder='尚未定位';$('mapLon').placeholder='尚未定位';
     $('mapAdd').disabled=$('mapMove').disabled=insertButton.disabled=true;
   }
@@ -97,18 +151,18 @@
   $('referenceRemove').onclick=()=>{try{const id=$('referenceSaved').value;if(!id)return;if($('referenceRemove').dataset.confirm!==id){$('referenceRemove').dataset.confirm=id;$('referenceLibraryStatus').textContent='再次点击删除收藏以确认；当前草稿不会删除。';return;}delete $('referenceRemove').dataset.confirm;libraryWrite(libraryRead().filter(v=>v.id!==id));libraryRender();}catch(e){$('referenceLibraryStatus').textContent=e.message;}};
   libraryRender();
   function stats(){let d=0;for(let i=1;i<nodes.length;i++)d+=distance(nodes[i-1],nodes[i]);if($('mapClosed').checked&&nodes.length>2)d+=distance(nodes.at(-1),nodes[0]);const selected=$('mapNode').value;$('mapNode').innerHTML='<option value="-1">选择节点</option>'+nodes.map((p,i)=>'<option value="'+i+'">节点 '+(i+1)+'</option>').join('');if(Number(selected)<nodes.length)$('mapNode').value=selected;updateOrder();$('mapUndo').disabled=!undoStack.length;redoButton.disabled=!redoStack.length;$('mapCount').textContent=nodes.length;refreshShape();$('mapLength').textContent=nodes.length>1?d.toFixed(1):'—';}
-  function tileState(){if(!enabled)return;if(!viewReady){waitingForPosition();return;}const imgs=[...tiles.children],ok=imgs.filter(i=>i.dataset.state==='ok').length,failed=imgs.filter(i=>i.dataset.state==='error').length;msg.hidden=ok>0;msg.textContent=failed===imgs.length&&imgs.length?'在线底图未能加载。可切换底图或检查网络后重试；可手动录入已知坐标。':'地图加载中…';retry.hidden=!failed;place.textContent=(chosenPlace?'搜索定位：'+chosenPlace+'。 ':'')+(ok? (failed?'部分地图瓦片未加载。':'地名、道路等由在线底图提供。'):'底图未就绪，暂不允许地图选点。');const w=map.clientWidth/2,h=map.clientHeight/2,central=imgs.some(i=>i.dataset.state==='ok'&&parseFloat(i.style.left)<=w&&parseFloat(i.style.left)+parseFloat(i.style.width)>w&&parseFloat(i.style.top)<=h&&parseFloat(i.style.top)+parseFloat(i.style.height)>h);$('mapAdd').disabled=!central;$('mapMove').disabled=!central;insertButton.disabled=!central;}
+  function tileState(){if(!enabled)return;if(!viewReady){waitingForPosition();return;}if(provider==='geovis2026'&&!imageryToken){msg.hidden=false;msg.textContent='请填写自己的星图云授权 Token，或切换回 Esri 卫星影像。';retry.hidden=true;$('mapAdd').disabled=$('mapMove').disabled=insertButton.disabled=true;place.textContent='未授权，未发送星图瓦片请求。';return;}const imgs=[...tiles.children],ok=imgs.filter(i=>i.dataset.state==='ok').length,failed=imgs.filter(i=>i.dataset.state==='error').length;msg.hidden=ok>0;msg.textContent=failed===imgs.length&&imgs.length?'在线底图未能加载。可切换底图或检查网络后重试；可手动录入已知坐标。':'地图加载中…';retry.hidden=!failed;place.textContent=(chosenPlace?'搜索定位：'+chosenPlace+'。 ':'')+(ok? (failed?'部分地图瓦片未加载。':'地名、道路等由在线底图提供。'):'底图未就绪，暂不允许地图选点。');const w=map.clientWidth/2,h=map.clientHeight/2,central=imgs.some(i=>i.dataset.state==='ok'&&parseFloat(i.style.left)<=w&&parseFloat(i.style.left)+parseFloat(i.style.width)>w&&parseFloat(i.style.top)<=h&&parseFloat(i.style.top)+parseFloat(i.style.height)>h);$('mapAdd').disabled=!central;$('mapMove').disabled=!central;insertButton.disabled=!central;}
   let frame=0;
   function schedule(){if(!frame)frame=requestAnimationFrame(()=>{frame=0;draw();});}
-  function draw(){if(!enabled)return;if(!viewReady){waitingForPosition();return;}zoomControls.hidden=false;attribution.hidden=false;let w=map.clientWidth,h=map.clientHeight;if(!w||!h)return;const c=project(center),left=c[0]-w/2,top=c[1]-h/2;
+  function draw(){if(!enabled)return;if(!viewReady){waitingForPosition();return;}zoomControls.hidden=false;attribution.hidden=false;refreshImageryInfo();let w=map.clientWidth,h=map.clientHeight;if(!w||!h)return;const c=project(center),left=c[0]-w/2,top=c[1]-h/2;
     const xy=p=>{let a=project(p),dx=a[0]-c[0];if(dx>world()/2)dx-=world();if(dx< -world()/2)dx+=world();return [dx+w/2,a[1]-top];};
     overlay.setAttribute('viewBox','0 0 '+w+' '+h);let q=nodes.map(xy),path=q.map((p,i)=>(i?'L':'M')+p[0]+','+p[1]).join(' ')+(q.length>2&&$('mapClosed').checked?' Z':'');
     overlay.innerHTML='<path d="'+path+'" stroke="#38594a" stroke-width="2" stroke-dasharray="5 4" fill="none"/>'+q.map((p,i)=>'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="9" fill="#405f50" stroke="white" stroke-width="2"/><text x="'+p[0]+'" y="'+(p[1]+3)+'" fill="white" text-anchor="middle" font-size="9">'+(i+1)+'</text>').join('')+'<path d="M'+(w/2-13)+' '+h/2+'h26 M'+w/2+' '+(h/2-13)+'v26" stroke="#fff" stroke-width="4"/><path d="M'+(w/2-13)+' '+h/2+'h26 M'+w/2+' '+(h/2-13)+'v26" stroke="#263b34" stroke-width="1.5"/>';
     refreshShape();
     if(shapeResult){try{const fitted=shapeResult.points.map(p=>xy(C.toGeographic(p,shapeResult.georeference))),d=fitted.map((p,i)=>(i?'L':'M')+p.join(',')).join(' ')+(shapeResult.closed?' Z':'');const el=document.createElementNS('http://www.w3.org/2000/svg','path');el.id='mapFittedOverlay';el.setAttribute('d',d);el.setAttribute('stroke','#277bb8');el.setAttribute('stroke-width','3');el.setAttribute('stroke-linejoin','round');el.setAttribute('fill','none');overlay.prepend(el);}catch(e){$('mapShapeStatus').textContent=e.message;}}
     if(userLocation){const [x,y]=xy(userLocation),mpp=40075016.686*Math.cos(userLocation[0]*Math.PI/180)/world(),r=userAccuracy===null?14:clamp(userAccuracy/Math.max(mpp,.000001),8,1000000);overlay.insertAdjacentHTML('afterbegin','<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="#4285f4" opacity=".16"/><circle id="currentLocationMarker" cx="'+x+'" cy="'+y+'" r="7" fill="#4285f4" stroke="white" stroke-width="2.5"/>');}
-    let tz=Math.min(19,Math.floor(z)),n=2**tz,size=256*2**(z-tz),needed=new Set(),existing=new Map([...tiles.children].map(i=>[i.dataset.key,i]));
-    for(let y=Math.floor(top/size);y<=Math.floor((top+h)/size);y++)for(let x=Math.floor(left/size);x<=Math.floor((left+w)/size);x++){
+    let tz=currentTileZoom(),n=2**tz,size=256*2**(z-tz),needed=new Set(),existing=new Map([...tiles.children].map(i=>[i.dataset.key,i]));
+    if(provider!=='geovis2026'||imageryToken)for(let y=Math.floor(top/size);y<=Math.floor((top+h)/size);y++)for(let x=Math.floor(left/size);x<=Math.floor((left+w)/size);x++){
       if(y<0||y>=n)continue;let key=tz+':'+x+':'+y,im=existing.get(key);needed.add(key);
       if(!im){im=document.createElement('img');im.dataset.key=key;im.dataset.state='loading';im.alt='';im.draggable=false;
         im.onload=()=>{im.dataset.state='ok';tileState();};im.onerror=()=>{im.dataset.state='error';tileState();};
@@ -128,7 +182,7 @@
   $('mapSearchGo').onclick=()=>{let query=$('mapSearch').value.trim();if(!query)return;let id=++request;$('mapSearchResults').hidden=false;$('mapSearchResults').textContent='正在搜索…';if(window.StrideAndroid&&typeof StrideAndroid.searchPlace==='function'){StrideAndroid.searchPlace(query,id);setTimeout(()=>{if(request===id&&$('mapSearchResults').textContent==='正在搜索…')$('mapSearchResults').textContent='搜索超时，可重试或输入坐标。';},15000);}else $('mapSearchResults').textContent='此环境没有地名搜索服务，可手动输入坐标。';};
   $('mapSearch').addEventListener('keydown',e=>{if(e.key==='Enter')$('mapSearchGo').click();});
   window.StrideMapSearchResults=(id,results)=>{if(id!==request)return;let box=$('mapSearchResults');box.replaceChildren();if(!Array.isArray(results)||!results.length){box.textContent='未找到地名或搜索服务不可用；可尝试完整地址或手动输入坐标。';return;}const guide=document.createElement('p');guide.className='hint';guide.textContent='请选择与目的地相符的结果。点击下方按钮后才会前往地图：';box.append(guide);for(let result of results){if(!Number.isFinite(result.lat)||!Number.isFinite(result.lon))continue;let b=document.createElement('button');b.className='wide';b.style.marginBottom='4px';b.textContent='前往此位置：'+result.label;b.onclick=()=>{autoRecenter=false;chosenPlace=result.label;setCenter(result.lat,result.lon,18);box.hidden=true;$('mapStatus').textContent='已前往：'+result.label+'。底图加载后可选点。';map.scrollIntoView({block:'center'});};box.append(b);}};
-  $('mapEnable').onclick=()=>{enabled=!enabled;$('mapPanel').hidden=!enabled;$('mapEnable').textContent=enabled?'关闭在线地图':'启用在线地图';if(enabled){nodes=geo.map(p=>p.slice());loadDraft();viewReady=restoreView();if(!viewReady&&nodes.length){center=nodes[0].slice();z=18;viewReady=true;}map.hidden=false;$('mapAdd').disabled=$('mapMove').disabled=insertButton.disabled=!viewReady;stats();if(viewReady){draw();}else{waitingForPosition();$('mapStatus').textContent='请搜索场地名称、点击当前位置，或输入已知坐标开始。';}requestLocation(true);}else{autoRecenter=false;saveView();tiles.replaceChildren();pointers.clear();gesture=null;}};
+  $('mapEnable').onclick=()=>{enabled=!enabled;$('mapPanel').hidden=!enabled;$('mapEnable').textContent=enabled?'关闭在线地图':'启用在线地图';if(enabled){nodes=geo.map(p=>p.slice());loadDraft();viewReady=restoreView();if(!viewReady&&nodes.length){center=nodes[0].slice();z=18;viewReady=true;}map.hidden=false;$('mapAdd').disabled=$('mapMove').disabled=insertButton.disabled=!viewReady;stats();if(viewReady){draw();}else{waitingForPosition();$('mapStatus').textContent='请搜索场地名称、点击当前位置，或输入已知坐标开始。';}requestLocation(true);}else{autoRecenter=false;metadataRequest++;refreshImageryInfo();saveView();tiles.replaceChildren();pointers.clear();gesture=null;}};
   $('mapCenter').onclick=()=>{if(!$('mapLat').value.trim()||!$('mapLon').value.trim()){$('mapStatus').textContent='请先填写纬度和经度，不能将未定位状态当作0,0。';return;}autoRecenter=false;chosenPlace='';setCenter(Number($('mapLat').value),Number($('mapLon').value),Math.max(17,z));};
   function requestLocation(automatic=false){if(locationPending)return;autoRecenter=true;locationPending=true;if(enabled&&!viewReady)waitingForPosition();$('mapStatus').textContent='正在定位当前位置…';if(window.StrideAndroid&&typeof StrideAndroid.locate==='function'){StrideAndroid.locate();return;}if(navigator.geolocation)navigator.geolocation.getCurrentPosition(p=>locate(p.coords.latitude,p.coords.longitude,p.coords.accuracy),window.StrideMapLocationError,{timeout:10000,enableHighAccuracy:true});else window.StrideMapLocationError();}
   $('mapLocate').onclick=()=>{autoRecenter=true;if(userLocation){chosenPlace='当前位置';setCenter(...userLocation,18);}requestLocation();};
