@@ -54,6 +54,27 @@ try:
         expect(page.locator("#mapAdd")).to_be_enabled()
         page.click("#mapAdd")
         expect(page.locator("#mapCount")).to_have_text("3")
+        # Navigation-like viewport controls: no route-data edits.
+        expect(page.locator("#mapScaleBar")).to_be_visible()
+        expect(page.locator("#mapFit")).to_be_enabled()
+        before_map=page.evaluate("""() => ({draft:localStorage.getItem('stridelab.reference.draft.v1'), view:JSON.parse(localStorage.getItem('stridelab.reference.view'))})""")
+        height=page.locator("#referenceMap").bounding_box()["height"]
+        page.click("#mapExpand")
+        expect(page.locator("#mapExpand")).to_have_attribute("aria-pressed","true")
+        assert page.locator("#referenceMap").bounding_box()["height"]>height
+        page.click("#mapExpand")
+        expect(page.locator("#mapExpand")).to_have_attribute("aria-pressed","false")
+        page.click("#mapFit")
+        assert page.evaluate("""() => {const m=document.querySelector('#referenceMap'),v=JSON.parse(localStorage.getItem('stridelab.reference.view')),r=JSON.parse(localStorage.getItem('stridelab.reference.draft.v1'));return Number.isFinite(v.z)&&r.nodes.length===3&&Array.from(document.querySelectorAll('#referenceOverlay circle')).slice(-3).every(el=>Number(el.getAttribute('cx'))>=0&&Number(el.getAttribute('cx'))<=m.clientWidth&&Number(el.getAttribute('cy'))>=0&&Number(el.getAttribute('cy'))<=m.clientHeight);}""")
+        assert page.evaluate("localStorage.getItem('stridelab.reference.draft.v1')")==before_map["draft"]
+        page.click("#mapLocate")
+        expect(page.locator("#mapLat")).to_have_value("30.0000000")
+        page.fill("#mapLat","30.0002")
+        page.fill("#mapLon","120.0002")
+        page.click("#mapCenter")
+        expect(page.locator("#mapAdd")).to_be_enabled()
+        page.locator("#referenceMap").scroll_into_view_if_needed()
+        page.screenshot(path=str(OUT/"map-navigation-controls.png"))
         expect(page.locator("#mapUseShape")).to_be_visible()
         expect(page.locator("#mapUseShape")).to_be_enabled()
         expect(page.locator("#mapEditFold")).not_to_have_attribute("open","")
