@@ -10,7 +10,7 @@
   function distance(a,b){const rad=Math.PI/180,dlat=(b[0]-a[0])*rad,dlon=(b[1]-a[1])*rad,k=Math.sin(dlat/2)**2+Math.cos(a[0]*rad)*Math.cos(b[0]*rad)*Math.sin(dlon/2)**2;return 6371008.8*2*Math.asin(Math.sqrt(clamp(k,0,1)));}
   const controls=document.createElement('div');
   controls.innerHTML='<div class="toolbar" style="flex-wrap:nowrap"><input id="mapSearch" type="search" placeholder="搜索学校、道路或地名" aria-label="搜索地名" style="min-width:0;flex:1"><button id="mapSearchGo">搜索</button></div><div id="mapSearchResults" hidden></div>';
-  $('mapPanel').prepend(controls);
+  controls.className='map-search-panel';controls.querySelector('.toolbar').classList.add('map-search-row');$('mapPanel').prepend(controls);
   // The dated product is optional; no borrowed or embedded service credentials.
   let imageryToken='';
   const esriBase='https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer';
@@ -80,15 +80,15 @@
   const HUD=document.createElement('div');HUD.style.cssText='position:absolute;top:8px;left:8px;background:#fafaf6ed;border:1px solid #dce2da;border-radius:8px;padding:4px 7px;font-size:11px;pointer-events:none;z-index:2';map.append(HUD);
   const zoomControls=document.createElement('div');zoomControls.style.cssText='position:absolute;right:8px;top:8px;display:grid;gap:4px;z-index:3';
   zoomControls.innerHTML='<button id="mapPlus" aria-label="放大地图" style="width:42px;height:42px;font-size:23px;padding:0">+</button><button id="mapMinus" aria-label="缩小地图" style="width:42px;height:42px;font-size:23px;padding:0">−</button>';
-  map.append(zoomControls);
-  map.style.height='min(56vh, 460px)';map.hidden=false;map.style.minHeight='280px';
+  zoomControls.className='map-floating-zoom';map.append(zoomControls);
+  map.classList.add('navigation-map');map.hidden=false;
   const coordinateDetails=document.createElement('details');coordinateDetails.className='coordinate-details';const coordinateSummary=document.createElement('summary');coordinateSummary.textContent='手动坐标与地图工具';coordinateDetails.append(coordinateSummary);const coordinateGrid=$('mapLat').closest('.grid');coordinateGrid.before(coordinateDetails);coordinateDetails.append(coordinateGrid,$('mapCenter'));
   const footer=document.createElement('p');footer.className='hint';footer.textContent='单指平移，双指缩放；把中心准星对准地物后再添加。超过所选图源的原生瓦片级别只放大图像，不新增细节。';map.after(footer);
   const retry=document.createElement('button');retry.textContent='重试底图';retry.className='wide';retry.hidden=true;footer.after(retry);
   const place=document.createElement('p');place.className='hint';retry.after(place);
   function waitingForPosition(){
     map.hidden=false;msg.hidden=false;msg.textContent=locationPending?'正在获取当前位置…定位完成后显示底图。':'尚未确定地图位置。请搜索地名，再点击“前往此位置”；也可点击当前位置重试。';
-    HUD.textContent='等待选择位置';zoomControls.hidden=true;attribution.hidden=true;refreshImageryInfo();
+    HUD.textContent='等待选择位置';zoomControls.hidden=true;attribution.hidden=true;fitButton.disabled=true;scaleBar.hidden=true;refreshImageryInfo();
     $('mapLat').value='';$('mapLon').value='';$('mapLat').placeholder='尚未定位';$('mapLon').placeholder='尚未定位';
     $('mapAdd').disabled=$('mapMove').disabled=insertButton.disabled=true;
   }
@@ -108,21 +108,37 @@
   function moveOrder(delta){const i=Number($('mapNode').value),j=i+delta;if(i<0||j<0||i>=nodes.length||j>=nodes.length)return;mutateRef(()=>{[nodes[i],nodes[j]]=[nodes[j],nodes[i]];});$('mapNode').value=String(j);updateOrder();}
   function updateOrder(){const i=Number($('mapNode').value);earlier.disabled=i<=0||i>=nodes.length;later.disabled=i<0||i>=nodes.length-1;}
   earlier.onclick=()=>moveOrder(-1);later.onclick=()=>moveOrder(1);$('mapNode').addEventListener('change',updateOrder);
-  const expandButton=document.createElement('button');expandButton.id='mapExpand';expandButton.textContent='扩大地图';$('mapLocate').after(expandButton);expandButton.onclick=()=>{let big=expandButton.textContent==='扩大地图';map.style.height=big?'75vh':'min(56vh, 460px)';expandButton.textContent=big?'恢复地图大小':'扩大地图';draw();};$('mapZoomOut').hidden=$('mapZoomIn').hidden=true;
+  const expandButton=document.createElement('button');expandButton.id='mapExpand';expandButton.textContent='扩大地图';expandButton.setAttribute('aria-pressed','false');
+  const locateButton=$('mapLocate'),oldActions=locateButton.closest('.toolbar');
+  const dock=document.createElement('div');dock.className='map-floating-actions';dock.setAttribute('role','group');dock.setAttribute('aria-label','地图操作');
+  const fitButton=document.createElement('button');fitButton.id='mapFit';fitButton.textContent='全览';fitButton.setAttribute('aria-label','查看完整参考路线');fitButton.disabled=true;
+  const icons={locate:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>',expand:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg>',fit:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V3h5m8 0h5v5M3 16v5h5m13-5v5h-5"/><path d="m7 15 3-6 4 5 3-4"/></svg>'};
+  function decorate(button,icon,label){button.replaceChildren();button.insertAdjacentHTML('beforeend',icon);const t=document.createElement('span');t.textContent=label;button.append(t);button.setAttribute('aria-label',label);}
+  decorate(locateButton,icons.locate,'当前位置');decorate(expandButton,icons.expand,'扩大地图');decorate(fitButton,icons.fit,'查看完整参考路线');
+  fitButton.querySelector('span').textContent='全览';locateButton.querySelector('span').textContent='定位';expandButton.querySelector('span').textContent='扩大';
+  dock.append(locateButton,fitButton,expandButton);map.append(dock);oldActions.hidden=true;$('mapZoomOut').hidden=$('mapZoomIn').hidden=true;
+  expandButton.onclick=()=>{const big=map.classList.toggle('map-expanded');expandButton.setAttribute('aria-pressed',String(big));expandButton.setAttribute('aria-label',big?'恢复地图大小':'扩大地图');expandButton.querySelector('span').textContent=big?'恢复':'扩大';draw();};
+  fitButton.onclick=()=>{if(!enabled||!viewReady||!nodes.length)return;const ref=project(nodes[0],0),coords=nodes.map(p=>{const v=project(p,0);return [ref[0]+((v[0]-ref[0]+384)%256)-128,v[1]];});
+    const xs=coords.map(p=>p[0]),ys=coords.map(p=>p[1]),a=Math.min(...xs),b=Math.max(...xs),d=Math.min(...ys),e=Math.max(...ys);
+    const target=unproject([(a+b)/2,(d+e)/2],0),width=Math.max(48,map.clientWidth-112),height=Math.max(48,map.clientHeight-140);
+    const fitted=Math.min(19,Math.log2(Math.min(width/Math.max(b-a,1e-8),height/Math.max(e-d,1e-8))));
+    autoRecenter=false;setCenter(target[0],target[1],clamp(fitted,2,19));};
+  const scaleBar=document.createElement('div');scaleBar.id='mapScaleBar';scaleBar.className='map-scale-bar';scaleBar.hidden=true;map.append(scaleBar);
+  const imageSettings=document.createElement('div');imageSettings.className='map-image-settings';imageSettings.append(auth,imageInfo,credits);map.after(imageSettings);
   const libraryKey='stridelab.reference.library.v1';
   const library=document.createElement('details');library.className='reference-library';library.innerHTML='<summary>场地收藏</summary><label class="field"><span>场地名称</span><input id="referenceName" maxlength="60" placeholder="例如：学校操场"></label><button class="wide" id="referenceFavorite">收藏当前参考路线</button><label class="field"><span>已收藏场地</span><select id="referenceSaved"><option value="">暂无收藏</option></select></label><div class="toolbar"><button id="referenceOpen">打开场地</button><button id="referenceRemove">删除收藏</button></div><p class="hint" id="referenceLibraryStatus"></p>';
   $('mapSave').closest('.toolbar').after(library);
   const shapeCard=document.createElement('div');shapeCard.className='route-preview-card';shapeCard.id='routePreviewCard';
   shapeCard.innerHTML='<h3>② 路线预览</h3><p class="hint">蓝线：插值路线 · 虚线：原始标点</p><label class="field"><span>插值方式</span><select id="mapInterpolation"><option value="linear">直线插值</option><option value="smooth">平滑插值</option></select></label><label class="field"><span>预览节点数（含原标点）</span><input id="mapInterpolationCount" type="number" min="3" max="1000" step="1" value="60"></label><label id="mapSmoothWrap" class="field" hidden><span>平滑程度</span><input id="mapSmoothness" type="range" min="0" max="100" step="5" value="50"></label><div id="mapShapePreviewBox" class="canvas" hidden><svg id="mapShapePreview" viewBox="-125 -110 250 220" aria-label="局部路线插值预览"></svg></div><label class="field"><span>标称长度（米，可留空）</span><input id="nominalRouteLength" type="number" min="1" max="100000" step="any" placeholder="仅用于测距比较"></label><p id="referenceGeometryMetrics" class="hint"></p><p id="mapShapeStatus" class="hint" aria-live="polite">请先添加参考标点。</p><button id="mapUseShape" class="primary wide" disabled>使用此参考路线 →</button><button id="mapPreviewExport" class="wide" disabled>导出参考几何 GeoJSON</button><p class="hint">超过120点仅支持预览及 GeoJSON 导出。</p>';
   const markBar=$('mapAdd').closest('.toolbar');markBar.classList.add('mark-toolbar');
-  const metrics=$('mapCount').closest('.grid');markBar.after(metrics);metrics.after(shapeCard);
+  const metrics=$('mapCount').closest('.grid');metrics.classList.add('map-metrics');markBar.before(metrics);markBar.after(shapeCard);
   const editFold=document.createElement('details');editFold.id='mapEditFold';editFold.className='map-tool-fold';editFold.innerHTML='<summary>编辑节点与闭合设置</summary>';
   shapeCard.after(editFold);editFold.append($('mapNode').closest('.field'),$('mapMove').closest('.toolbar'),$('mapClosed').closest('.row'));
   const toolsFold=document.createElement('details');toolsFold.id='mapStorageFold';toolsFold.className='map-tool-fold';toolsFold.innerHTML='<summary>保存与收藏</summary>';
   editFold.after(toolsFold);toolsFold.append($('mapSave').closest('.toolbar'),library);
-  const sourceStatus=$('mapStatus');markBar.after(sourceStatus);
+  const sourceStatus=$('mapStatus');sourceStatus.setAttribute('aria-live','polite');metrics.after(sourceStatus);
   $('mapAdd').textContent='添加标点';$('mapSave').textContent='保存原始参考点';
-  const legend=document.createElement('p');legend.className='hint';legend.textContent='蓝线 · 插值参考路线　虚线 · 原始连线';markBar.before(legend);
+  const legend=document.createElement('p');legend.className='hint';legend.textContent='蓝线 · 插值参考路线　虚线 · 原始连线';metrics.before(legend);
   let shapeKey=null,shapeResult=null;
   function refreshShape(){
     const count=$('mapInterpolationCount'),mode=$('mapInterpolation').value;
@@ -150,7 +166,7 @@
   $('referenceOpen').onclick=()=>{try{const v=libraryRead().find(item=>item.id===$('referenceSaved').value);if(!v)return;if(!Array.isArray(v.nodes)||v.nodes.length>120||v.nodes.length<2||!v.nodes.every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)&&Math.abs(p[0])<=limit&&Math.abs(p[1])<=180))throw Error('收藏坐标无效');autoRecenter=false;mutateRef(()=>{nodes=v.nodes.map(p=>p.slice());$('mapClosed').checked=v.closed!==false;applyInterpolation(v);});chosenPlace=v.name;setCenter(...nodes[0],18);$('referenceName').value=v.name;$('referenceLibraryStatus').textContent='已打开 '+v.name+'，可撤销本次切换。';}catch(e){$('referenceLibraryStatus').textContent=e.message;}};
   $('referenceRemove').onclick=()=>{try{const id=$('referenceSaved').value;if(!id)return;if($('referenceRemove').dataset.confirm!==id){$('referenceRemove').dataset.confirm=id;$('referenceLibraryStatus').textContent='再次点击删除收藏以确认；当前草稿不会删除。';return;}delete $('referenceRemove').dataset.confirm;libraryWrite(libraryRead().filter(v=>v.id!==id));libraryRender();}catch(e){$('referenceLibraryStatus').textContent=e.message;}};
   libraryRender();
-  function stats(){let d=0;for(let i=1;i<nodes.length;i++)d+=distance(nodes[i-1],nodes[i]);if($('mapClosed').checked&&nodes.length>2)d+=distance(nodes.at(-1),nodes[0]);const selected=$('mapNode').value;$('mapNode').innerHTML='<option value="-1">选择节点</option>'+nodes.map((p,i)=>'<option value="'+i+'">节点 '+(i+1)+'</option>').join('');if(Number(selected)<nodes.length)$('mapNode').value=selected;updateOrder();$('mapUndo').disabled=!undoStack.length;redoButton.disabled=!redoStack.length;$('mapCount').textContent=nodes.length;refreshShape();$('mapLength').textContent=nodes.length>1?d.toFixed(1):'—';}
+  function stats(){let d=0;for(let i=1;i<nodes.length;i++)d+=distance(nodes[i-1],nodes[i]);if($('mapClosed').checked&&nodes.length>2)d+=distance(nodes.at(-1),nodes[0]);const selected=$('mapNode').value;$('mapNode').innerHTML='<option value="-1">选择节点</option>'+nodes.map((p,i)=>'<option value="'+i+'">节点 '+(i+1)+'</option>').join('');if(Number(selected)<nodes.length)$('mapNode').value=selected;updateOrder();$('mapUndo').disabled=!undoStack.length;redoButton.disabled=!redoStack.length;$('mapCount').textContent=nodes.length;fitButton.disabled=!nodes.length||!viewReady;refreshShape();$('mapLength').textContent=nodes.length>1?d.toFixed(1):'—';}
   function tileState(){if(!enabled)return;if(!viewReady){waitingForPosition();return;}if(provider==='geovis2026'&&!imageryToken){msg.hidden=false;msg.textContent='请填写自己的星图云授权 Token，或切换回 Esri 卫星影像。';retry.hidden=true;$('mapAdd').disabled=$('mapMove').disabled=insertButton.disabled=true;place.textContent='未授权，未发送星图瓦片请求。';return;}const imgs=[...tiles.children],ok=imgs.filter(i=>i.dataset.state==='ok').length,failed=imgs.filter(i=>i.dataset.state==='error').length;msg.hidden=ok>0;msg.textContent=failed===imgs.length&&imgs.length?'在线底图未能加载。可切换底图或检查网络后重试；可手动录入已知坐标。':'地图加载中…';retry.hidden=!failed;place.textContent=(chosenPlace?'搜索定位：'+chosenPlace+'。 ':'')+(ok? (failed?'部分地图瓦片未加载。':'地名、道路等由在线底图提供。'):'底图未就绪，暂不允许地图选点。');const w=map.clientWidth/2,h=map.clientHeight/2,central=imgs.some(i=>i.dataset.state==='ok'&&parseFloat(i.style.left)<=w&&parseFloat(i.style.left)+parseFloat(i.style.width)>w&&parseFloat(i.style.top)<=h&&parseFloat(i.style.top)+parseFloat(i.style.height)>h);$('mapAdd').disabled=!central;$('mapMove').disabled=!central;insertButton.disabled=!central;}
   let frame=0;
   function schedule(){if(!frame)frame=requestAnimationFrame(()=>{frame=0;draw();});}
@@ -172,7 +188,9 @@
     for(let el of [...tiles.children])if(!needed.has(el.dataset.key))el.remove();
     $('mapLat').value=center[0].toFixed(7);$('mapLon').value=center[1].toFixed(7);
     let metresPerPixel=40075016.686*Math.cos(center[0]*Math.PI/180)/world(),scale=metresPerPixel*80;
-    HUD.textContent='缩放 '+z.toFixed(1)+' · 80px ≈ '+(scale>=1000?(scale/1000).toFixed(1)+' km':scale.toFixed(1)+' m');
+    const power=10**Math.floor(Math.log10(scale)),step=[5,2,1].find(n=>n*power<=scale)||1,meters=power*step;
+    scaleBar.hidden=false;scaleBar.style.setProperty('--scale-width',Math.round(meters/metresPerPixel)+'px');scaleBar.textContent=meters>=1000?(meters/1000)+' km':Number(meters.toPrecision(3))+' m';
+    HUD.textContent=providers[provider].name+' · '+z.toFixed(1)+'级';
     stats();tileState();
   }
   function setCenter(lat,lon,zoom=17){if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>limit||Math.abs(lon)>180){$('mapStatus').textContent='请输入有效的地图中心坐标。';return;}center=[lat,wrap(lon)];z=clamp(zoom,2,22);viewReady=true;map.hidden=false;draw();saveView();}
@@ -184,7 +202,7 @@
   window.StrideMapSearchResults=(id,results)=>{if(id!==request)return;let box=$('mapSearchResults');box.replaceChildren();if(!Array.isArray(results)||!results.length){box.textContent='未找到地名或搜索服务不可用；可尝试完整地址或手动输入坐标。';return;}const guide=document.createElement('p');guide.className='hint';guide.textContent='请选择与目的地相符的结果。点击下方按钮后才会前往地图：';box.append(guide);for(let result of results){if(!Number.isFinite(result.lat)||!Number.isFinite(result.lon))continue;let b=document.createElement('button');b.className='wide';b.style.marginBottom='4px';b.textContent='前往此位置：'+result.label;b.onclick=()=>{autoRecenter=false;chosenPlace=result.label;setCenter(result.lat,result.lon,18);box.hidden=true;$('mapStatus').textContent='已前往：'+result.label+'。底图加载后可选点。';map.scrollIntoView({block:'center'});};box.append(b);}};
   $('mapEnable').onclick=()=>{enabled=!enabled;$('mapPanel').hidden=!enabled;$('mapEnable').textContent=enabled?'关闭在线地图':'启用在线地图';if(enabled){nodes=geo.map(p=>p.slice());loadDraft();viewReady=restoreView();if(!viewReady&&nodes.length){center=nodes[0].slice();z=18;viewReady=true;}map.hidden=false;$('mapAdd').disabled=$('mapMove').disabled=insertButton.disabled=!viewReady;stats();if(viewReady){draw();}else{waitingForPosition();$('mapStatus').textContent='请搜索场地名称、点击当前位置，或输入已知坐标开始。';}requestLocation(true);}else{autoRecenter=false;metadataRequest++;refreshImageryInfo();saveView();tiles.replaceChildren();pointers.clear();gesture=null;}};
   $('mapCenter').onclick=()=>{if(!$('mapLat').value.trim()||!$('mapLon').value.trim()){$('mapStatus').textContent='请先填写纬度和经度，不能将未定位状态当作0,0。';return;}autoRecenter=false;chosenPlace='';setCenter(Number($('mapLat').value),Number($('mapLon').value),Math.max(17,z));};
-  function requestLocation(automatic=false){if(locationPending)return;autoRecenter=true;locationPending=true;if(enabled&&!viewReady)waitingForPosition();$('mapStatus').textContent='正在定位当前位置…';if(window.StrideAndroid&&typeof StrideAndroid.locate==='function'){StrideAndroid.locate();return;}if(navigator.geolocation)navigator.geolocation.getCurrentPosition(p=>locate(p.coords.latitude,p.coords.longitude,p.coords.accuracy),window.StrideMapLocationError,{timeout:10000,enableHighAccuracy:true});else window.StrideMapLocationError();}
+  function requestLocation(automatic=false){if(locationPending)return;autoRecenter=!automatic||!viewReady;locationPending=true;if(enabled&&!viewReady)waitingForPosition();$('mapStatus').textContent='正在定位当前位置…';if(window.StrideAndroid&&typeof StrideAndroid.locate==='function'){StrideAndroid.locate();return;}if(navigator.geolocation)navigator.geolocation.getCurrentPosition(p=>locate(p.coords.latitude,p.coords.longitude,p.coords.accuracy),window.StrideMapLocationError,{timeout:10000,enableHighAccuracy:true});else window.StrideMapLocationError();}
   $('mapLocate').onclick=()=>{autoRecenter=true;if(userLocation){chosenPlace='当前位置';setCenter(...userLocation,18);}requestLocation();};
   $('mapZoomIn').onclick=$('mapPlus').onclick=()=>zoomBy(1);$('mapZoomOut').onclick=$('mapMinus').onclick=()=>zoomBy(-1);
   retry.onclick=()=>{for(let el of [...tiles.children])if(el.dataset.state==='error')el.remove();draw();};
