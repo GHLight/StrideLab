@@ -73,6 +73,61 @@ html{scroll-padding-bottom:94px}
 #sim input,#sim select,#sim button,#files button{scroll-margin-bottom:92px}
 @media(max-width:380px){#sim .simulation-grid{gap:10px 8px}#sim .simulation-grid .field>span{font-size:12px}#sim .simulation-grid input:not([type=checkbox]):not([type=range]),#sim .simulation-grid select{padding:8px 7px}#sim #activeRoutePreview{max-height:110px}#sim #simulationActions{grid-template-columns:3fr 1fr}}
 
+
+/* Navigation-oriented product skin. Keep all input IDs, behavior and source labels. */
+:root{--bg:#f4f4f5;--paper:#fff;--ink:#18191c;--muted:#62656d;--line:#e5e6e9;--green:#b84c19;--soft:#f0f0f2;--warn:#94531d}
+body{background:var(--bg);font:15px/1.5 system-ui,-apple-system,"Noto Sans SC",sans-serif}
+main{max-width:760px;padding:16px 14px 104px}
+header{margin-bottom:18px}.brandmark{width:38px;height:38px}.brand h1{font-size:20px;letter-spacing:-.5px}
+h2{font-size:27px;letter-spacing:-.7px}h3{font-size:16px}.eyebrow{letter-spacing:1px}
+.card{border-radius:16px;background:var(--paper);box-shadow:none;padding:16px;margin:12px 0}
+button{border-radius:10px;min-height:44px}
+button.primary,#route .mark-toolbar #mapAdd{background:#b84c19;border-color:#b84c19;color:white}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline-color:#b84c19}
+input:not([type=checkbox]):not([type=range]),select,textarea{background:#f7f7f8;border-color:var(--line);color:var(--ink)}
+input[type=checkbox]{background:#b9bbc1}input[type=checkbox]:checked{background:#b84c19}
+.canvas{background:#eef0f2;border-color:var(--line)}
+.stat{background:#f5f5f6}.stat strong{font-variant-numeric:tabular-nums}
+nav{background:#fff;border-top:1px solid var(--line);box-shadow:0 -3px 12px #17171909}
+nav button{color:#64666c;border-radius:12px}nav button.active{color:#b84c19;background:#fbede5}
+.segment-control{background:#f2f2f4;border-color:var(--line)}.segment-control button.active{background:#202126;color:white;box-shadow:none}
+.notice{background:#f3f3f4;color:var(--muted)}.source-label:before{background:#62656d}
+#files .export-overview{background:#f1f1f3}#files .export-card h3{font-size:17px}
+#analysis #results>.card:first-child .stat{background:transparent;padding:9px 5px;border-radius:0}
+#analysis #results>.card:first-child .stat strong{font-size:30px;line-height:1.2}
+#route .map-search-row{display:flex;margin:10px 0 6px;gap:8px}
+#route .map-search-row input{min-height:46px;background:#f4f4f5;border-radius:12px}
+#route .map-search-row button{flex:0 0 auto;min-width:60px;background:#202126;color:white;border-color:#202126;font-size:14px}
+#route .map-search-panel>.field{margin:8px 0 10px}
+#route #mapProvider-segments button{min-height:42px}
+#route #mapSearchResults{max-height:260px;overflow:auto;padding:8px 0;border-bottom:1px solid var(--line)}
+#route #mapSearchResults button{text-align:left;background:#fff;min-height:48px;overflow-wrap:anywhere}
+#route .coordinate-details{font-size:13px;margin:5px 0 8px}
+#route .navigation-map{position:relative;height:clamp(300px,56vh,510px);min-height:300px;border:0;border-radius:14px;background:#e4e6e8;isolation:isolate}
+#route .navigation-map.map-expanded{height:clamp(370px,77vh,780px)}
+#route .map-floating-actions{position:absolute;right:10px;bottom:40px;display:grid;gap:7px;z-index:4}
+#route .map-floating-actions button,#route .map-floating-zoom button{display:flex;align-items:center;justify-content:center;flex-direction:column;min-width:44px;min-height:44px;width:46px;padding:4px;background:#fffffff5;border:1px solid #17171912;border-radius:11px;box-shadow:0 2px 7px #0002;color:#22242a}
+#route .map-floating-actions button span{font-size:10px;line-height:1.1;margin-top:2px}
+#route .map-floating-actions button svg{position:static;display:block;width:19px;height:19px;stroke:currentColor;stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round}
+#route .map-floating-actions button:disabled{opacity:.5}
+#route .map-scale-bar{position:absolute;left:10px;bottom:24px;padding:4px 6px;z-index:3;background:#fffffff0;border-radius:5px;font-size:11px;color:#22242a;pointer-events:none;font-variant-numeric:tabular-nums}
+#route .map-scale-bar:after{content:"";display:block;width:var(--scale-width,50px);height:5px;border:1px solid #22242a;border-top:0}
+#route .navigation-map .attribution{font-size:9px;max-width:calc(100% - 12px);z-index:3;bottom:3px;line-height:1.2;background:#ffffffdf;color:#303239;overflow-wrap:anywhere}
+#route .map-image-settings{margin:8px 0 4px}
+#route .map-image-settings #imageryInspect{font-size:13px;min-height:42px}
+#route .map-metrics{grid-template-columns:1fr 1fr;gap:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:12px 0}
+#route .map-metrics .stat{background:transparent;padding:3px 12px;border-radius:0}
+#route .map-metrics .stat+.stat{border-left:1px solid var(--line)}
+#route .map-metrics .stat strong{font-size:26px;line-height:1.3}
+#route .mark-toolbar{grid-template-columns:2fr 1fr 1fr 1fr;gap:5px}
+#route .mark-toolbar button{min-height:45px;font-size:13px}
+#route .map-tool-fold>summary,#files .export-fold>summary{min-height:44px}
+#route #mapFittedOverlay{filter:drop-shadow(0 1px 1px #101115d9);stroke-width:3.6}
+#route #mapStatus{margin:8px 0;overflow-wrap:anywhere}
+#sim .simulation-grid{gap:12px 10px}#sim .simulation-grid .field span{font-size:13px}
+#sim #simulationActions button{min-height:50px}
+@media(max-width:380px){main{padding:12px 10px 98px}.card{padding:12px}.navigation-map{min-height:300px}#route .mark-toolbar button{font-size:12px;padding:6px 3px}#route .map-floating-actions{right:8px;gap:6px}#analysis #results>.card:first-child .stat strong{font-size:25px}}
+
 </style></head><body><main><header><div class="brand"><div class="brandmark"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108"><rect width="108" height="108" rx="24" fill="#40574e"/><rect x="27" y="19" width="54" height="70" rx="27" fill="none" stroke="#b9cbb7" stroke-width="5"/><path d="M39 69V46a15 15 0 0 1 30 0v16a15 15 0 0 1-30 0" fill="none" stroke="#f1eee4" stroke-width="5" stroke-linecap="round"/><circle cx="69" cy="62" r="5" fill="#e0b58d"/></svg></div><div><div class="eyebrow">MOVEMENT RESEARCH</div><h1>StrideLab</h1></div></div><button class="helpbutton" id="helpBtn">使用说明</button></header>
 <section id="route" class="section active"><h2>场地编辑</h2><p class="muted">在局部米制画布上定义任意形状的参考路线。</p><div class="card"><div class="headrow"><h3>地图参考编辑</h3><span class="pill">WGS-84</span></div><p class="hint">选择街道或卫星地图，沿路线添加标点。</p><button id="mapEnable" class="wide">启用在线地图</button><div id="mapPanel" hidden><div class="toolbar map-actions"><button id="mapLocate">当前位置</button><button id="mapZoomOut">−</button><button id="mapZoomIn">+</button></div><div class="grid"><label class="field"><span>地图中心纬度</span><input id="mapLat" type="number" step="any" value="0"></label><label class="field"><span>地图中心经度</span><input id="mapLon" type="number" step="any" value="0"></label></div><button class="wide" id="mapCenter">前往坐标</button><div id="referenceMap" class="mapbox" aria-label="地图参考选点"><div id="tiles"></div><svg id="referenceOverlay"></svg><div class="mapmessage" id="mapMsg">地图加载中</div><div class="attribution">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors</div></div><div class="toolbar"><button id="mapAdd">添加中心点</button><button id="mapUndo">撤销</button><button id="mapClear">清空</button></div><label class="field"><span>编辑已选节点</span><select id="mapNode"><option value="-1">选择节点</option></select></label><div class="toolbar"><button id="mapMove">移至准星</button><button id="mapDelete">删除节点</button><button id="mapReverse">反转顺序</button></div><label class="row">闭合参考路径<input id="mapClosed" type="checkbox" checked></label><div class="grid"><div class="stat"><small>节点</small><strong id="mapCount">0</strong></div><div class="stat"><small>参考长度 · m</small><strong id="mapLength">—</strong></div></div><p class="hint" id="mapStatus">将准星对准路线，点击添加标点。</p><div class="toolbar"><button id="mapSave" class="primary">保存参考点</button></div></div></div><div class="card"><div class="headrow"><h3>局部路线</h3><span class="pill">局部坐标 · m</span></div><div class="toolbar"><button id="closed" class="active">闭合路线</button><button id="open">开放路线</button><button id="preset">标准跑道</button><button id="clear">清空</button></div><div class="canvas"><svg id="routeSvg" viewBox="-125 -110 250 220" aria-label="可编辑局部路线"></svg></div><div class="toolbar"><button id="undo">撤销</button><button id="redo">重做</button><button id="insert">插入点</button><button id="delete">删除点</button><button id="reverse">反转</button></div><p class="hint">点击空白处加点，拖动编号节点移动；选择节点后可在其后插点。默认按标注顺序连线。</p><div id="nodes" class="nodeList"></div><div class="grid" style="margin-top:12px"><div class="stat"><small>路径长度</small><strong id="len">—</strong><small>米</small></div><div class="stat"><small>参考节点</small><strong id="npts">—</strong><small id="geoStatus">几何检查</small></div></div><p id="routeWarn" class="warning"></p></div><div class="card"><h3>坐标管理</h3><p class="hint">每行输入一对纬度、经度（WGS84）。</p><textarea id="geoInput" placeholder="纬度, 经度（每行一个点）" style="width:100%;min-height:90px;border:1px solid var(--line);border-radius:9px;padding:10px;background:#f9faf5;font:inherit"></textarea><div class="toolbar"><button id="saveGeo">保存参考点</button><button id="exportGeo">导出 GeoJSON</button></div><p id="geoInfo" class="hint">尚未保存真实地图参考点</p></div><button class="primary wide" data-go="sim">下一步 · 运动配置 →</button></section>
 <section id="sim" class="section"><h2>跑步模拟</h2><p class="muted">设置距离、配速和时间。</p><div class="card"><div class="grid"><label class="field"><span>生成次数（1–30）</span><input id="count" type="number" min="1" max="30" value="5"></label><label class="field"><span>参考距离（km）</span><input id="distance" type="number" min="0.1" max="20" step="0.1" value="2"></label><label class="field"><span>参考配速（分钟/km）</span><input id="pace" type="number" min="3" max="15" step="0.1" value="6"></label><label class="field"><span>预计单次时长</span><input id="duration" readonly></label></div><hr><label class="row"><span>随机起跑点</span><input id="randomStart" type="checkbox" checked></label><div id="fixedWrap" hidden><label class="field"><span>固定起点 · 路线进度 <b id="fixedVal">0%</b></span><input id="fixedStart" type="range" min="0" max="100" value="0"></label></div><label class="field"><span>方向</span><select id="direction"><option value="forward">正向</option><option value="reverse">反向</option><option value="random">随机</option></select></label><p id="openHint" class="hint"></p></div><div class="card"><div class="row"><h3>跑速波动</h3><strong id="cvVal">5%</strong></div><input id="cv" type="range" min="0" max="20" step="1" value="5"><div class="row muted"><span>匀速</span><span>高波动</span></div><div class="canvas chart"><svg id="speedPreview" viewBox="0 0 320 95"></svg></div><label class="field"><span>疲劳模型</span><select id="fatigue"><option value="none">无</option><option value="normal" selected>普通</option><option value="high">较高</option></select></label><label class="row">起跑加速<input id="accel" type="checkbox" checked></label><label class="row">结束减速<input id="decel" type="checkbox" checked></label><hr><div class="row"><h3>观测误差</h3><strong id="noiseVal">1.5 m</strong></div><input id="noise" type="range" min="0" max="30" step="0.5" value="1.5"><div class="row muted"><span>无误差</span><span>压力测试</span></div><p class="hint">RMS 误差幅度，不改变模型距离。</p><details><summary>高级配置</summary><label class="field"><span>随机种子（0–4294967295）</span><input id="seed" type="number" min="0" max="4294967295" value="20261127"></label><button id="newSeed" class="wide">生成新种子</button><p class="hint">采样间隔：1秒；心率、步频、步幅、触地时间、垂直振幅均为未校准模型估算。</p></details></div><p class="source-label">数据来源：模拟生成，非实测</p><p id="status" class="error"></p><div class="progress"><div id="bar"></div></div><div class="toolbar"><button class="primary" id="generate">生成模拟</button><button id="cancel" disabled>取消</button></div></section>
