@@ -10,6 +10,6 @@ android {
   minSdk 24
   targetSdk 35
   versionCode 1000 + buildNumber
-  versionName "0.1.0-" + (buildNumber > 0 ? "build.${buildNumber}" : "local")
+  versionName "1.1-beta-" + (buildNumber > 0 ? "build.${buildNumber}" : "local")
  }
 }

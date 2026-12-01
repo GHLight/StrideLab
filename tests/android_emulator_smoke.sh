@@ -22,7 +22,7 @@ for attempt in $(seq 1 15); do
   rm -f test-evidence/android-ui.xml
   adb shell rm -f /sdcard/stridelab-ui.xml || true
   if adb shell pidof "$package" >/dev/null && adb shell uiautomator dump /sdcard/stridelab-ui.xml >> test-evidence/ui-dump-attempts.txt 2>&1 && adb pull /sdcard/stridelab-ui.xml test-evidence/android-ui.xml >> test-evidence/ui-dump-attempts.txt 2>&1; then
-    if grep -q 'StrideLab' test-evidence/android-ui.xml && grep -Eq '场地编辑|路线|地图参考编辑' test-evidence/android-ui.xml; then
+    if grep -q 'HelpRun' test-evidence/android-ui.xml && grep -Eq '场地编辑|路线|地图参考编辑' test-evidence/android-ui.xml; then
       ready=1
       break
     fi
