@@ -1,0 +1,31 @@
+{
+  "date": "2026-12-03",
+  "archive": "HelpRun-organized-2026-12-03.zip",
+  "sha256": "5e38878435d197b8572456384c7a2a74bfdf57ce74a161ad0b7ec5e74ce69909",
+  "bytes": 63170896,
+  "index_sha256": "91faf3e859cc41e0a5538ca9e9b157f5b911d44049227ab151f427b344c107ba",
+  "copied_files": 238,
+  "duplicate_capture_references": 46,
+  "excluded_sensitive_files": 1,
+  "original_files_deleted": 0,
+  "zip_crc_and_file_hash_check": "pass",
+  "authoritative_reference": "HelpRun-Beta-v1.1-reference-R3.apk",
+  "reference_sha256": "e8306e56cc0d947fc23e82f207fad7581b69184f16681779dac000e1fdfd1d5a",
+  "categories": {
+    "01_authoritative/R3": 2,
+    "02_recovery/local-git": 1,
+    "02_recovery/reference-evidence": 3,
+    "03_history/ci-builds": 18,
+    "03_history/branding": 1,
+    "03_history/ui-series": 76,
+    "03_history/reference-series": 9,
+    "03_history/remake-series": 52,
+    "04_evidence/user-screenshots-unclassified": 4,
+    "04_evidence/additional-session-captures": 20,
+    "05_design/user-reference": 2,
+    "05_design/research-and-prototypes": 26,
+    "05_design/concepts-unverified": 23,
+    "06_quarantine/regressed-R2-V8": 1
+  },
+  "scope": "Local archive metadata only. No archive bytes or application sources uploaded. No build or signature verification performed."
+}
