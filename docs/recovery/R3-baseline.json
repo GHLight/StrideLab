@@ -1,0 +1,110 @@
+{
+  "baseline": "HelpRun-Beta-v1.1-reference-R3.apk",
+  "user_designated": true,
+  "size_bytes": 120375,
+  "sha256": "e8306e56cc0d947fc23e82f207fad7581b69184f16681779dac000e1fdfd1d5a",
+  "git_blob_sha1": "006f7f3197e6974951e88a38636d4da984121145",
+  "zip_crc_check": "pass",
+  "archive_original_copy_identical": true,
+  "entry_hashes_reverified": true,
+  "cryptographic_signature_verification": "not performed",
+  "android_device_test": "not performed",
+  "local_evidence_archive": {
+    "name": "HelpRun-R3-baseline-evidence.zip",
+    "size_bytes": 120891,
+    "sha256": "ad61dba5d83d0fe22045db36ce13ec85eef70d3bd9e9e697fa225ed503e2d9c6"
+  },
+  "entries": [
+    {
+      "path": "META-INF/com/android/build/gradle/app-metadata.properties",
+      "bytes": 56,
+      "sha256": "7dcf130d4874270e450dec50649304c0f56f8c866e2bd002530aa66413d88c2d"
+    },
+    {
+      "path": "classes.dex",
+      "bytes": 1288,
+      "sha256": "08466d3aa5a2c445115781415287a28a3a659e1b51e45d87e81209b0c88e4c44"
+    },
+    {
+      "path": "classes2.dex",
+      "bytes": 38872,
+      "sha256": "ab2598060627cde3f8274c37a63edd073902ec8a30b5705a7bd16c51e2498653"
+    },
+    {
+      "path": "AndroidManifest.xml",
+      "bytes": 2804,
+      "sha256": "abffd9d0e2e166aa54af1d0d88ece5e6a313dcc7a96e99532839ea21548edd19"
+    },
+    {
+      "path": "res/drawable/ic_launcher.xml",
+      "bytes": 1096,
+      "sha256": "e37845fbb38a31726105a71fceaf67588bb1cf9b86a26aaad51e2485fd07666b"
+    },
+    {
+      "path": "resources.arsc",
+      "bytes": 984,
+      "sha256": "f142e778cc7247fb51dfc9448737c7c1622d077e4d85f39b0bf525379e95e792"
+    },
+    {
+      "path": "assets/core.js",
+      "bytes": 25291,
+      "sha256": "8888edf854e26ed4b43cf67958b511eb319a6fc1108a9f4ebff2b7cc379ed622"
+    },
+    {
+      "path": "assets/index.html",
+      "bytes": 13465,
+      "sha256": "0755873323a5a31fa6b95c779171e46ae9ee0661104e64013058aa763e606ee1"
+    },
+    {
+      "path": "assets/map-reference.js",
+      "bytes": 42853,
+      "sha256": "b1e637a2d79f2522fd27013c084cfe9b86fcf0864c823bc0855465de1d27315e"
+    },
+    {
+      "path": "assets/session-formats.js",
+      "bytes": 10297,
+      "sha256": "1bb9e4d2127633b6b694da96c3dc95eea8394b5011f1c9e4fbe11964ed08cf61"
+    },
+    {
+      "path": "assets/ui.js",
+      "bytes": 80304,
+      "sha256": "54e797e7696299aed2cb5058a09024d7af0c013d73ba93f1ce926d30f769bb82"
+    },
+    {
+      "path": "assets/welcome-track.jpg",
+      "bytes": 13715,
+      "sha256": "00c1fc2535cff41aac9b651b9b9b22d31b42794ec87600c1569683dc6df0fa47"
+    },
+    {
+      "path": "assets/workspace.css",
+      "bytes": 43999,
+      "sha256": "adf02c5a4e2855951bc194e928a915a11362331f1e0b309d5fc69fd602d5e9ee"
+    },
+    {
+      "path": "assets/workspace.js",
+      "bytes": 33784,
+      "sha256": "7f77ca76253e5c22612a6a6922be78726e342404cde2c84a9d373f01eb768504"
+    }
+  ],
+  "asset_comparisons": {
+    "HelpRun-Beta-v1.1-reference-R2.apk": {
+      "apk_sha256": "4359b21d57baa4900c04be792bea2ef32a55e1ca1d3426460a85360c1851c863",
+      "different": [
+        "assets/workspace.css",
+        "assets/workspace.js"
+      ]
+    },
+    "HelpRun-Beta-v1.1-R2-V8-preview.apk": {
+      "apk_sha256": "2a322592f507e33efd8f38e930b37caaaec31c311770fe1c3b7484a1fd6fac12",
+      "different": [
+        "assets/index.html",
+        "assets/workspace.css",
+        "assets/workspace.js"
+      ],
+      "added": [
+        "assets/analysis-v8.css"
+      ]
+    }
+  },
+  "remote_sync_scope": "Metadata and recovery record only. APK and evidence ZIP bytes not uploaded. No source recovery or build claimed."
+}
